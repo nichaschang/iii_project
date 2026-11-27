@@ -1,6 +1,33 @@
 const express = require('express')
 const db = require(__dirname + '/db_connect')
+const { checkout, getOrder, CheckoutError } = require(__dirname + '/checkout')
 const router = express.Router()
+
+// 結帳（2026 修正）：由後端計算金額，並在同一個交易內建單、扣庫存、核銷優惠券
+router.post('/checkout', async (req, res) => {
+  try {
+    const order = await checkout(req.body)
+    res.json({ success: true, order })
+  } catch (err) {
+    if (err instanceof CheckoutError) {
+      return res.status(400).json({ success: false, message: err.message })
+    }
+    console.error('checkout failed', err)
+    res.status(500).json({ success: false, message: '結帳失敗，請稍後再試' })
+  }
+})
+
+// 查詢訂單（2026 修正）：明細頁重新整理也能顯示；只回傳該會員的訂單
+router.get('/order/:orderId', async (req, res) => {
+  try {
+    const order = await getOrder(req.params.orderId, req.query.mId)
+    if (!order) return res.status(404).json({ success: false, message: '找不到這張訂單' })
+    res.json({ success: true, order })
+  } catch (err) {
+    console.error('get order failed', err)
+    res.status(500).json({ success: false, message: '查詢訂單失敗' })
+  }
+})
 
 //呼叫購物車
 router.get('/shopCart', (req, res) => {

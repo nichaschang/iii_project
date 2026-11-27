@@ -92,7 +92,8 @@ function MaoCartShopTotal(props) {
     //確保小計金額變動情形,獲取最新的變動
     setSaveStotal(props.sTotal)
     setSaveTotal(props.FinalTotal)
-  }, [CalTotal, props.AddItem, props.sTotal])
+    // 2026 修正：原本依賴每次重繪都會重新產生的 CalTotal，導致每次重繪都重算並寫回 Redux
+  }, [props.AddItem, props.sTotal, shipping, discount])
 const totalSort=(
     <ul className="Mao-sort-ul">
     <li className="Mao-line-sortG">
@@ -142,13 +143,14 @@ const totalSort=(
         <div className="Mao-total-show"></div>
         <span style={{ zIndex: 10 }}>繼續購物</span>
       </Link>
-        {CheckrouteName == '/OrderInfo' ? (<Link className="Mao-total-box-btn-black" to={props.getErrorBox==0 && LocalUser!=0?"/Orderbill":"/OrderInfo"}
-      onClick={()=>{
-        {LocalUser==0?alert('請先登入'):props.sendOrder()}
-      }}
-      >確認結帳
+        {CheckrouteName == '/OrderInfo' ? (
+      // 2026 修正：改成按鈕，送出成功後才由結帳頁跳到訂單明細
+      <button type="button" className="Mao-total-box-btn-black" style={{width:'100%'}}
+      disabled={props.submitting}
+      onClick={()=>{ props.sendOrder && props.sendOrder() }}
+      >{props.submitting ? '處理中…' : '確認結帳'}
         <div className="Mao-total-show-black"></div>
-      </Link>) : ( <Link className="Mao-total-box-btn-black" to="/OrderInfo"
+      </button>) : ( <Link className="Mao-total-box-btn-black" to="/OrderInfo"
       >前往結帳
         <div className="Mao-total-show-black"></div>
       </Link>)}
@@ -219,6 +221,8 @@ const totalSort=(
     couponDOM.push(
       <div onClick={()=>{props.hadleCoupon(v.value,v.type,props.sTotal)
       setDiscount(0)
+      // 2026 修正：把選到的券號交給結帳頁，送出時由後端重算與核銷
+      props.onSelectCoupon && props.onSelectCoupon(v.cpiId)
       filterCoupon(i)
       setChooseState(i+1)
       }} className={`Mao-coupon-text ${chooseState==i+1? 'Mao-coupon-active':''}`}>{v.slogan}</div>
@@ -461,6 +465,9 @@ const NofixedDisplay = (
                   onClick={() => {
                     showCoupon()
                     setDiscount(0)
+                    setChooseState(0)
+                    props.onSelectCoupon && props.onSelectCoupon(null)
+                    props.postDiscount && props.postDiscount(0)
                   }}
                 />
                 <div style={{ margin: '15px' }}></div>
@@ -476,8 +483,8 @@ const NofixedDisplay = (
                 <div className="d-flex">
                 <button className="Mao-total-box-btn-black" onClick={()=>{
                   showCoupon()
-                  props.postDiscount(discount)
-                  {discount==0?props.CatchCoupon(couponType):props.CatchCoupon(couponArr)}
+                  props.postDiscount && props.postDiscount(discount)
+                  props.CatchCoupon && props.CatchCoupon(discount==0?[]:couponArr)
                 }
                     }>確認<div className="Mao-total-show-black"></div>
                 </button>

@@ -1,181 +1,153 @@
 import React, { useEffect, useState } from 'react'
-import { Table, bordered, tr } from 'react-bootstrap'
+import { Table } from 'react-bootstrap'
 import './css/Orderbill.scss'
 import MemberSidebar from '../Irene/components/MemberSidebar'
-import {Link} from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { connect } from 'react-redux'
 import { bindActionCreators } from 'redux'
-import { productList } from './ProductList'
-import {
-  getShopCart,
-  AddCart,
-  AddCartItem,
-  DelCartItem,
-  CalShopCart,
-  Handle_AddMyFavorite,
-  ControlDataOne,
-  saveOrderBuyerInfo,
-  AddCartNewItem_sendcal,
-  getOrderFromServer,
-  saveOrderBuyerproduct,
-} from './actions/ShopCartAction'
+import { fetchOrder } from './actions/ShopCartAction'
 
+// 2026 修正：明細頁改用網址上的訂單編號向後端查詢，重新整理也能顯示；
+// 移除固定等待 2 秒；顯示品項小計、折扣與實付金額。
 function Orderbill(props) {
-  // console.log('Orderbill', props)
-  
-  const [loaded, setLoaded] = useState(false)
-  const [waitOrder,setWaitOrder] =useState(false)
-  function getProductName(val) {
-    productList.map((v, i) => {
-      if (v.itemId == val) {
-        val = v.pName
-      }
-    })
-    return val
-  }
-  function checkProductPrice(val) {
-    productList.map((v, i) => {
-      if (val == v.itemId) {
-        val = v.itemPrice
-      }
-    })
-    return val
-  }
-  document.documentElement.scrollTop = document.body.scrollTop=0
+  const { orderId: orderIdInUrl } = useParams()
+  const mId = localStorage.getItem('userId') || 0
+  const isLoggedIn = Boolean(mId && localStorage.getItem('userdata'))
+  const orderId = orderIdInUrl || (props.lastOrder && props.lastOrder.orderId)
 
-  let orderprodInfo = props.saveOrderBuyerProReducer
+  const [state, setState] = useState({ loading: true, order: null, message: '' })
 
-  const orderListitem = orderprodInfo.map((v, i) => {
-    return (
-      <>
-      <tr>
-        <Link to={`commidty/${v.itemId}`} style={{color:'#000'}}>
-            <td className="d-flex">
-              <div className="w-50">
-                <span>{v.itemName}</span>
-              </div>
-              <div className="w-25 px-3">
-                <span>{v.count}</span>
-              </div>
-              <div className="w-25 px-3">
-                <span>{v.itemPrice}</span>
-              </div>
-            </td>
-          </Link>
-        </tr>
-      </>
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    if (!isLoggedIn) {
+      setState({ loading: false, order: null, message: '請先登入才能查看訂單' })
+      return
+    }
+    if (!orderId) {
+      setState({ loading: false, order: null, message: '沒有指定訂單編號' })
+      return
+    }
+    let alive = true
+    props.fetchOrder(orderId, mId).then(result => {
+      if (!alive) return
+      if (result && result.success) setState({ loading: false, order: result.order, message: '' })
+      else setState({ loading: false, order: null, message: (result && result.message) || '找不到這張訂單' })
+    })
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderId])
+
+  const nt = n => 'NT$' + Number(n || 0).toLocaleString('en-US')
+  const { loading, order, message } = state
+
+  let content
+  if (loading) {
+    content = <div className="Mao-waiting-display"></div>
+  } else if (!order) {
+    content = (
+      <div style={{ padding: '40px 0' }}>
+        <h4>{message}</h4>
+        <Link to={isLoggedIn ? '/memberedit/memberorder' : '/memberlogin'}>
+          {isLoggedIn ? '查看交易紀錄' : '前往登入'}
+        </Link>
+      </div>
     )
-  })
+  } else {
+    content = (
+      <div className="Mao-orderbill-border-box">
+        <Table hover responsive="md" className="w-100">
+          <thead className="Mao-orderbill-border">
+            <tr>
+              <th className="d-flex flex-wrap">
+                <div className="mr-5">
+                  訂單編號：<span>{order.orderId}</span>
+                </div>
+                <div className="mr-5">
+                  訂購日期：<span>{order.createdAt}</span>
+                </div>
+                <div className="mr-5">
+                  狀態：<span>{order.status}</span>
+                </div>
+              </th>
+            </tr>
+            <tr>
+              <th className="d-flex flex-wrap">
+                <div className="mr-5">
+                  購買人姓名：<span>{order.buyerName}</span>
+                </div>
+                <div className="mr-5">
+                  取貨方式：<span>{order.shipping}　{order.destination}</span>
+                </div>
+                <div className="mr-5">
+                  付款方式：<span>{order.payment}</span>
+                </div>
+                <div>
+                  發票：<span>{order.invoice}{order.taxNo ? `（統編 ${order.taxNo}）` : ''}</span>
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <thead className="Mao-orderbill-Item-thead">
+            <tr className="d-flex p-2">
+              <div className="w-50">產品名稱</div>
+              <div className="w-25">數量 × 單價</div>
+              <div className="w-25">小計</div>
+            </tr>
+          </thead>
+          <tbody>
+            {order.items.map(v => (
+              <tr key={v.itemId}>
+                <td className="d-flex">
+                  <div className="w-50">
+                    <Link to={`/commidty/${v.itemId}`} style={{ color: '#000' }}>
+                      {v.itemName}
+                    </Link>
+                  </div>
+                  <div className="w-25 px-3">
+                    {v.count} × {v.itemPrice}
+                  </div>
+                  <div className="w-25 px-3">{nt(v.lineTotal)}</div>
+                </td>
+              </tr>
+            ))}
+            <tr>
+              <td className="d-flex justify-content-end flex-wrap">
+                <div className="mr-5">商品小計：{nt(order.subtotal)}</div>
+                <div className="mr-5">運費：{nt(order.shipCost)}</div>
+                <div className="mr-5">活動折扣：−{nt(order.discount)}</div>
+                <div>
+                  <b>實付金額：{nt(order.payable)}</b>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </Table>
+      </div>
+    )
+  }
 
-  const orderItemThead = (
-    <thead className="Mao-orderbill-Item-thead">
-      <tr className="d-flex p-2">
-        <div className="w-50">產品名稱</div>
-        <div className="w-25">產品數量</div>
-        <div className="w-25">產品價格</div>
-      </tr>
-    </thead>
-  )
-  let buyerInfo = props.saveOrderBuyerInfoReducer
-  const orderListBuyerInfo = (
-    <thead className="Mao-orderbill-border">
-      <tr>
-        <th className="d-flex">
-          <div className="mr-5">
-            購買人訂單：<span>{buyerInfo.orderId}</span>
-          </div>
-          <div className="mr-5">
-            購買人姓名：<span>{buyerInfo.buyerName}</span>
-          </div>
-          <div>
-            購買人取貨地點：
-            <span>
-              {buyerInfo.shipping} {buyerInfo.buyerAdress}
-            </span>
-          </div>
-        </th>
-      </tr>
-      <tr>
-        <th className="d-flex justify-content-between">
-          <div className="mr-5">
-            運費：<span>{buyerInfo.shipCost}</span>
-          </div>
-          <div className="mr-5">
-            活動折扣：<span>{buyerInfo.discount}</span>
-          </div>
-          <div>
-            消費總金額：<span>{+buyerInfo.total-buyerInfo.discount}</span>
-          </div>
-        </th>
-      </tr>
-    </thead>
-  )
-  const orderListDataBox = (
-    <Table hover responsive="md" className="w-100">
-      {/* {test} */}
-      {orderListBuyerInfo}
-      {orderItemThead}
-      <tbody>{orderListitem}</tbody>
-    </Table>
-  )
-
-  const orderListtable = (
-    <div className="Mao-orderbill-title">
-      <h3>訂單</h3>
-    </div>
-  )
-
-  const waitingDisplay = (
-    <div className="Mao-waiting-display"></div>
-  )
-
-  const displayOK = (
+  return (
     <div className="d-flex">
-      <MemberSidebar />
+      {isLoggedIn ? <MemberSidebar /> : ''}
       <div style={{ width: '1000px' }}>
-        {orderListtable}
-        <div className="Mao-orderbill-border-box">{orderListDataBox}</div>
+        <div className="Mao-orderbill-title">
+          <h3>訂單</h3>
+        </div>
+        {content}
       </div>
     </div>
   )
-  setTimeout(() => {
-    setLoaded(true)
-  }, 2000)
-
-  return <>{loaded ? displayOK : waitingDisplay}</>
 }
-// 告訴redux該怎麼對應它的store中的state到這個元件的props的哪裡
+
 const mapStateToProps = store => {
   return {
-    //購物車內容
-    data: store.getShop,
-    AddItem: store.AddItem,
-    Cart: store.displayShopCart,
-    calculator: store.calculator,
-    MyFavorite: store.MyFavorite,
-    getOrderBuyer: store.getOrderBuyer,
-    saveOrderBuyerInfoReducer: store.saveOrderBuyerInfoReducer,
-    saveOrderBuyerProReducer: store.saveOrderBuyerProReducer,
+    lastOrder: store.saveOrderBuyerInfoReducer,
   }
 }
 
-//action
 const mapDispatchToProps = dispatch => {
-  return bindActionCreators(
-    {
-      ControlDataOne,
-      getShopCart,
-      AddCart,
-      AddCartItem,
-      DelCartItem,
-      CalShopCart,
-      Handle_AddMyFavorite,
-      saveOrderBuyerInfo,
-      AddCartNewItem_sendcal,
-      getOrderFromServer,
-      saveOrderBuyerproduct,
-    },
-    dispatch
-  )
+  return bindActionCreators({ fetchOrder }, dispatch)
 }
 export default connect(mapStateToProps, mapDispatchToProps)(Orderbill)

@@ -9,11 +9,14 @@ import {
   getShopCart,
   AddCart,
   AddCartItem,
+  SetCartItemCount,
   DelCartItem,
   CalShopCart,
   Handle_AddMyFavorite,
   ControlDataOne
 } from './actions/ShopCartAction'
+import { addMbLikeData } from '../stacey/actions/couponAction'
+import Swal from 'sweetalert2'
 import ProductSlide from './ProductSlide'
 import { FaRegTrashAlt } from 'react-icons/fa'
 import { FiHeart } from 'react-icons/fi'
@@ -36,10 +39,22 @@ function ShopCartList(props) {
 
 
 
+  const mb_id = localStorage.getItem('userId') || 0
+
+  // 下次購買（2026 修正）：移到會員收藏資料表，收藏頁才看得到；未登入時不移除
+  function moveToFavorite(i, v) {
+    if (!mb_id) {
+      Swal.fire({ icon: 'info', text: '請先登入，才能把商品留到下次購買' })
+      return
+    }
+    props.addMbLikeData(mb_id, v)
+    props.DelCartItem(i, props.AddItem)
+  }
+
   // 購物車內容
   const dataList = props.AddItem.map((v, i) => {
     return (
-      <li key={v.itemName} className="Mao-shopcart-check-item">
+      <li key={v.itemId} className="Mao-shopcart-check-item">
         <img
           src={`/chin-img/images/${v.itemName}/${v.itemImg}`}
           alt=""
@@ -54,19 +69,25 @@ function ShopCartList(props) {
                 className="Mao-btn-amount"
                 onClick={() => {
                   props.AddCartItem(false, v.itemId, props.AddItem)
-                  props.CalShopCart(props.AddItem)
-                  setLoaded(!loaded)
                 }}
               >
                 -
               </button>
-              <input placeholder="" value={v.count} type="text" />
+              <input
+                placeholder=""
+                value={v.count}
+                type="text"
+                inputMode="numeric"
+                onChange={e => {
+                  // 可直接輸入數量，限制在 1～庫存
+                  const typed = e.target.value.replace(/[^0-9]/g, '')
+                  if (typed !== '') props.SetCartItemCount(v.itemId, typed, props.AddItem)
+                }}
+              />
               <button
                 className="Mao-btn-amount"
                 onClick={() => {
                   props.AddCartItem(true, v.itemId, props.AddItem)
-                  props.CalShopCart(props.AddItem)
-                  setLoaded(!loaded)
                 }}
               >
                 +
@@ -78,7 +99,6 @@ function ShopCartList(props) {
           <button
             className="Mao-btn-amount-whiteDel Mao-btn-amount-white-my"
             onClick={() => {
-              props.CalShopCart(props.AddItem)
               props.DelCartItem(i, props.AddItem)
             }}
           >
@@ -92,9 +112,7 @@ function ShopCartList(props) {
           <button
             className="Mao-btn-amount-whiteLike Mao-btn-amount-white-my"
             onClick={() => {
-              props.CalShopCart(props.AddItem)
-              props.DelCartItem(i, props.AddItem)
-              props.Handle_AddMyFavorite(true, v, props.MyFavorite)
+              moveToFavorite(i, v)
             }}
           >
             <FiHeart className="Mao-btn-in-favor"/>
@@ -155,10 +173,12 @@ const mapDispatchToProps = dispatch => {
       getShopCart,
       AddCart,
       AddCartItem,
+      SetCartItemCount,
       DelCartItem,
       CalShopCart,
       Handle_AddMyFavorite,
-      ControlDataOne
+      ControlDataOne,
+      addMbLikeData,
     },
     dispatch
   )

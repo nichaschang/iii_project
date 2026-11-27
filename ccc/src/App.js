@@ -115,7 +115,7 @@ function App() {
             <Route path="/OrderInfo">
               <OrderInfo />
             </Route>
-            <Route path="/Orderbill">
+            <Route path="/Orderbill/:orderId?">
               <Orderbill />
             </Route>
             {/* ----------------------------------------- */}

@@ -41,6 +41,39 @@ export const getShopCart = item => {
   }
 }
 
+// 結帳（2026 修正）：送出購物車與表單，由後端計算金額並在交易內建單
+// 回傳 { success, order, message }
+export const submitCheckout = payload => {
+  return async () => {
+    try {
+      const res = await fetch('http://localhost:5500/shopCart/checkout', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      return await res.json()
+    } catch (e) {
+      return { success: false, message: '無法連線到伺服器，請稍後再試' }
+    }
+  }
+}
+
+// 查詢訂單（2026 修正）：明細頁向後端取得資料
+export const fetchOrder = (orderId, mId) => {
+  return async () => {
+    try {
+      const res = await fetch(
+        `http://localhost:5500/shopCart/order/${encodeURIComponent(orderId)}?mId=${encodeURIComponent(mId)}`,
+        { credentials: 'include' }
+      )
+      return await res.json()
+    } catch (e) {
+      return { success: false, message: '無法連線到伺服器，請稍後再試' }
+    }
+  }
+}
+
 //訂單購買人資料產生
 export const fromServerorderBuyerInfo = val => {
   return async dispatch => {
@@ -224,46 +257,49 @@ export const DelCartItem = (i, data) => {
 // 購物車新增 & 刪除
 export const AddCart = value => ({ type: 'ADD_CART', value: value })
 export const DelCart = value => ({ type: 'DEL_CART', value: value })
-//數量調整
-export const AddCartItem = (val, itemId, data) => {
-  let box = null
+// 2026 修正：購物車一律產生新陣列、新物件（不可變更新），
+// 原本直接修改 Redux 裡的陣列，連接的元件（例如 Header 的數量）偵測不到變化。
+
+// 商品庫存（購物車裡存的是加入當下的商品資料，itemQty 為字串）
+export const cartItemStock = item => {
+  const stock = parseInt(item && item.itemQty, 10)
+  return Number.isNaN(stock) ? Infinity : stock
+}
+
+// 設定某個商品的數量（限制在 1～庫存）
+export const SetCartItemCount = (itemId, count, data) => {
   return dispatch => {
-    data.map((v, i) => {
-      if (v.itemId == itemId) {
-        box = i
-      }
+    const newData = data.map(v => {
+      if (v.itemId != itemId) return v
+      const next = Math.min(Math.max(1, Math.floor(Number(count) || 1)), cartItemStock(v))
+      return { ...v, count: next }
     })
-    if (val) {
-      data[box].count++
-    } else {
-      if (data[box].count == 1) {
-        data[box].count = 1
-      } else {
-        data[box].count--
-      }
-    }
-    dispatch(AddCart(data))
+    dispatch(AddCart(newData))
+    dispatch(CalShopCart(newData))
   }
 }
 
-//購物車按鍵
-export const AddCartNewItem_sendcal = (val, data) => {
-  // console.log('確認是否有執行')
+//數量調整：val 為 true 時 +1，false 時 −1
+export const AddCartItem = (val, itemId, data) => {
   return dispatch => {
-    let itemIdBox = []
-    data.map((v, i) => {
-      itemIdBox.push(v.itemId)
-    })
-    let index = itemIdBox.findIndex(e => e == val.itemId)
-    if (index == -1) {
-      let newVal = { ...val, count: 1 }
-      data.push(newVal)
-    } else {
-      data[index].count = +data[index].count + 1
-    }
-    // console.log('data', data)
-    dispatch(AddCart(data))
-    dispatch(CalShopCart(data))
+    const item = data.find(v => v.itemId == itemId)
+    if (!item) return
+    dispatch(SetCartItemCount(itemId, +item.count + (val ? 1 : -1), data))
+  }
+}
+
+//購物車按鍵：回傳 false 代表已達庫存上限，沒有加入
+export const AddCartNewItem_sendcal = (val, data) => {
+  return dispatch => {
+    const existing = data.find(v => v.itemId == val.itemId)
+    const nextCount = existing ? +existing.count + 1 : 1
+    if (nextCount > cartItemStock(existing || val)) return false
+    const newData = existing
+      ? data.map(v => (v.itemId == val.itemId ? { ...v, count: nextCount } : v))
+      : [...data, { ...val, count: 1 }]
+    dispatch(AddCart(newData))
+    dispatch(CalShopCart(newData))
+    return true
   }
 }
 
@@ -437,6 +473,7 @@ export const cartCoupon = val => {
       
       return {
         id:ind,
+        cpiId: val.cpi_id, // 2026 修正：結帳時由後端依券號重新計算與核銷
         value,
         Csort,
         Cname,

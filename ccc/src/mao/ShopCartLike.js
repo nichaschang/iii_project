@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import './css/mao.scss'
 import './css/ShopCartLike.scss'
 import ProductSlide from './ProductSlide'
-import { withRouter, Link } from 'react-router-dom'
+import { withRouter, Link, Redirect } from 'react-router-dom'
 import { connect } from 'react-redux'
 import { bindActionCreators } from 'redux'
 import {
@@ -119,6 +119,11 @@ function ShopCartLike(props) {
       </Link>
     </div>
   )
+
+  // 2026 修正：未登入時導向登入頁（原本會因側欄讀不到登入資料而整站白屏）
+  if (!mb_id || !localStorage.getItem('userdata')) {
+    return <Redirect to="/memberlogin" />
+  }
 
   return (
     <>

@@ -48,6 +48,7 @@ services:
     working_dir: /app/ccc
     command: npm run server                 # = cd db && node server.js
     environment:
+      TZ: Asia/Taipei                       # 訂單編號用的日期與台灣時間一致
       DB_HOST: db                           # 容器之間用服務名稱連線，不是 localhost
       DB_PORT: 3306
       DB_USER: ${DB_USER:-test}
