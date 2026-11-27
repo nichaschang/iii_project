@@ -37,21 +37,32 @@ router.post('/insert', (req, res) => {
     return res.json(output)
   }
 
-  //檢查欄位是否必填跟值是否正確
-  const sql = `INSERT INTO \`member\`(\`Account\`, \`Pwd\`, \`Email\`) VALUES(?,?,?)`
+  // 2026 修正：帳號重複時回傳明確訊息；任何錯誤都回傳統一格式（原本把資料庫錯誤原樣丟回前端）
+  const duplicated = () => {
+    output.error = '此帳號已被使用，請換一個帳號'
+    output.status = 409
+    return res.json(output)
+  }
 
-  db.queryAsync(sql, [req.body.username, req.body.password, req.body.email])
-    .then(r => {
-      output.result = r
-      // console.log('result', r)
-      output.success = true
-      // res.json(req.body);
-      return res.json(output)
+  db.queryAsync('SELECT `ID` FROM `member` WHERE `Account` = ? LIMIT 1', [req.body.username])
+    .then(found => {
+      if (found.length > 0) return duplicated()
+      const sql = `INSERT INTO \`member\`(\`Account\`, \`Pwd\`, \`Email\`) VALUES(?,?,?)`
+      return db
+        .queryAsync(sql, [req.body.username, req.body.password, req.body.email])
+        .then(r => {
+          output.result = r
+          output.success = true
+          return res.json(output)
+        })
     })
     .catch(error => {
-      // res.send(error);
-      // console.log(error)
-      return res.send(error)
+      // 同時有兩個人註冊同一個帳號時，資料庫的唯一鍵會擋下
+      if (error && error.code === 'ER_DUP_ENTRY') return duplicated()
+      console.error('member insert failed', error)
+      output.error = '註冊失敗，請稍後再試'
+      output.status = 500
+      return res.json(output)
     })
 })
 

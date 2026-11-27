@@ -16,28 +16,30 @@ export const userRegisterAsync = (userData, callback) => {
       }),
     })
 
-    // console.log(JSON.stringify(userData))
-
-    const response = await fetch(request)
-    const data = await response.json()
-    // console.log('resgister', data)
+    // 2026 修正：先確認註冊成功，才寫入登入資料並跳轉；失敗時顯示原因，不留下半套登入狀態
+    let data
+    try {
+      const response = await fetch(request)
+      data = await response.json()
+    } catch (e) {
+      Swal.fire({ icon: 'error', title: '註冊失敗', text: '無法連線到伺服器，請稍後再試' })
+      return
+    }
+    if (!data || !data.success || !data.result || !data.result.insertId) {
+      Swal.fire({
+        icon: 'error',
+        title: '註冊失敗',
+        text: (data && data.error) || '請稍後再試',
+      })
+      return
+    }
 
     // 設定資料
     dispatch(userRegister(data))
     callback()
-    localStorage.removeItem('userdata')
-    localStorage.removeItem('userId')
     localStorage.setItem('userdata', JSON.stringify(userData))
     localStorage.setItem('userId', JSON.stringify(data.result.insertId))
-    const loginsucess = localStorage.getItem(
-      'userId',
-      JSON.stringify(data.result.insertId)
-    )
-    if (loginsucess) {
-      window.location = `http://localhost:3000/memberedit/${userData.username}`
-    } else {
-      window.location = `http://localhost:3000/memberlogin`
-    }
+    window.location = `http://localhost:3000/memberedit/${userData.username}`
   }
 }
 
