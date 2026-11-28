@@ -119,7 +119,7 @@ const checkAlertType=showTpye=>{
         <div className="chin-starimg">
           {/* 2026 修正：依實際平均分數顯示星數與評論數 */}
           {[1,2,3,4,5].map(n => n <= Math.round(ratingAvg)
-            ? <IoIosStar key={n} style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
+            ? <IoIosStar key={n} style={{width:'25px',height:'25px',color:'#E0A100'}}/>
             : <IoIosStarOutline key={n} style={{width:'25px',height:'25px'}}/>)}
         <span>{ratingCount ? `${ratingAvg.toFixed(1)} (${ratingCount})` : '尚無評論'}</span>
         </div>

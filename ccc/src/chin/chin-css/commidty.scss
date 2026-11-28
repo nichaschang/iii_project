@@ -402,6 +402,9 @@
   display: flex;
   flex-direction: column;
   margin: 20px auto 0;
+  // 2026 修正：每則評論下方加分隔線，區分不同人的評論
+  padding-bottom: 20px;
+  border-bottom: 1px solid #a8a8a8;
 }
 .chin-avatar-name-p p {
   padding: 30px 10px 20px 20px;
@@ -444,14 +447,29 @@
   display: flex;
   justify-content: flex-end;
 }
-.chin-reply a {
-  font-size: 16px;
-  color: #a0a0a0;
-  margin-left: 30px;
+// 2026 修正：回覆／有幫助／檢舉改成有外框的按鈕，原本淺灰文字看不清楚
+.chin-reply {
+  gap: 10px;
 }
-.chin-reply a:hover {
-  text-decoration: none;
-  color: #a0a0a0;
+.chin-reply button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-size: 14px;
+  color: #3a3a3a;
+  background: #ffffff;
+  border: 1px solid #cfcfcf;
+  border-radius: 999px;
+  transition: border-color 0.2s, color 0.2s;
+}
+.chin-reply button:hover {
+  color: #050505;
+  border-color: #050505;
+}
+.chin-reply button svg {
+  width: 15px;
+  height: 15px;
 }
 .chin-historicalrecord {
   width: 300px;
@@ -550,7 +568,7 @@
   opacity: 0;
   width: 15px;
   height: 15px;
-  color: #ffdd00;
+  color: #e0a100; // 2026 修正：星星改用較深的金黄色，提高對比
 }
 .chin-commodity-item2:hover .chin-star-heart-bag2 :nth-child(1) > .chin-star2 {
   opacity: 1;
@@ -562,7 +580,7 @@
   width: 15px;
   height: 15px;
   left: 0;
-  color: #ffdd00;
+  color: #e0a100; // 2026 修正：星星改用較深的金黄色，提高對比
 }
 .chin-commodity-item2:hover .chin-star-heart-bag2 :nth-child(2) > .chin-star2 {
   opacity: 1;
@@ -575,7 +593,7 @@
   width: 15px;
   height: 15px;
   left: 0;
-  color: #ffdd00;
+  color: #e0a100; // 2026 修正：星星改用較深的金黄色，提高對比
 }
 .chin-commodity-item2:hover .chin-star-heart-bag2 :nth-child(3) > .chin-star2 {
   opacity: 1;
@@ -588,7 +606,7 @@
   width: 15px;
   height: 15px;
   left: 0;
-  color: #ffdd00;
+  color: #e0a100; // 2026 修正：星星改用較深的金黄色，提高對比
 }
 .chin-commodity-item2:hover .chin-star-heart-bag2 :nth-child(4) > .chin-star2 {
   opacity: 1;
@@ -601,7 +619,7 @@
   width: 15px;
   height: 15px;
   left: 0;
-  color: #ffdd00;
+  color: #e0a100; // 2026 修正：星星改用較深的金黄色，提高對比
 }
 .chin-commodity-item2:hover .chin-star-heart-bag2 :nth-child(5) > .chin-star2 {
   opacity: 1;

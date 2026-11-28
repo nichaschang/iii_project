@@ -7,6 +7,7 @@ import {
   IoIosStar,
 } from 'react-icons/io'
 import {BrowserRouter as Router,Route,Link,Switch,withRouter} from 'react-router-dom'
+import { FiMessageCircle, FiThumbsUp, FiFlag } from 'react-icons/fi'
 //redux
 import {connect} from 'react-redux'
 //action
@@ -23,7 +24,7 @@ const itemId = props.match.params.itemId ? props.match.params.itemId : ''
 let bigbox=[]
 let starbox=[]
 let starItem=(
-  <IoIosStar style={{width:'20px',height:'20px',color:'#FFDD00'}}/>
+  <IoIosStar style={{width:'20px',height:'20px',color:'#E0A100'}}/>
 )
 let starItem2=(
   <IoIosStarOutline style={{width:'20px',height:'20px'}}/>
@@ -65,41 +66,41 @@ const rankAvg = props.UserData.length
               {/* 2026 修正：顯示實際平均分數與對應星數 */}
               <p>{rankAvg.toFixed(1)}</p>
               {[1,2,3,4,5].map(n => n <= Math.round(rankAvg)
-                ? <IoIosStar key={n} style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
+                ? <IoIosStar key={n} style={{width:'25px',height:'25px',color:'#E0A100'}}/>
                 : <IoIosStarOutline key={n} style={{width:'25px',height:'25px'}}/>)}
               <p>{props.UserData.length}則評論</p>
             </div>
             <div className="chin-commentstars">
               <div>
-                <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-                <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-                <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-                <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-                <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
+                <IoIosStar style={{width:'25px',height:'25px',color:'#E0A100'}}/>
+                <IoIosStar style={{width:'25px',height:'25px',color:'#E0A100'}}/>
+                <IoIosStar style={{width:'25px',height:'25px',color:'#E0A100'}}/>
+                <IoIosStar style={{width:'25px',height:'25px',color:'#E0A100'}}/>
+                <IoIosStar style={{width:'25px',height:'25px',color:'#E0A100'}}/>
               </div>
               <div>
-                <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-                <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-                <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-                <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-                <IoIosStarOutline style={{width:'25px',height:'25px'}}/>
-              </div>
-              <div>
-                <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-                <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-                <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-                <IoIosStarOutline style={{width:'25px',height:'25px'}}/>
+                <IoIosStar style={{width:'25px',height:'25px',color:'#E0A100'}}/>
+                <IoIosStar style={{width:'25px',height:'25px',color:'#E0A100'}}/>
+                <IoIosStar style={{width:'25px',height:'25px',color:'#E0A100'}}/>
+                <IoIosStar style={{width:'25px',height:'25px',color:'#E0A100'}}/>
                 <IoIosStarOutline style={{width:'25px',height:'25px'}}/>
               </div>
               <div>
-                <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-                <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-                <IoIosStarOutline style={{width:'25px',height:'25px'}}/>
+                <IoIosStar style={{width:'25px',height:'25px',color:'#E0A100'}}/>
+                <IoIosStar style={{width:'25px',height:'25px',color:'#E0A100'}}/>
+                <IoIosStar style={{width:'25px',height:'25px',color:'#E0A100'}}/>
                 <IoIosStarOutline style={{width:'25px',height:'25px'}}/>
                 <IoIosStarOutline style={{width:'25px',height:'25px'}}/>
               </div>
               <div>
-                <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
+                <IoIosStar style={{width:'25px',height:'25px',color:'#E0A100'}}/>
+                <IoIosStar style={{width:'25px',height:'25px',color:'#E0A100'}}/>
+                <IoIosStarOutline style={{width:'25px',height:'25px'}}/>
+                <IoIosStarOutline style={{width:'25px',height:'25px'}}/>
+                <IoIosStarOutline style={{width:'25px',height:'25px'}}/>
+              </div>
+              <div>
+                <IoIosStar style={{width:'25px',height:'25px',color:'#E0A100'}}/>
                 <IoIosStarOutline style={{width:'25px',height:'25px'}}/>
                 <IoIosStarOutline style={{width:'25px',height:'25px'}}/>
                 <IoIosStarOutline style={{width:'25px',height:'25px'}}/>
@@ -170,10 +171,14 @@ const rankAvg = props.UserData.length
           <p>
           {val.commentText}
           </p>
+          {/* 2026 修正：原本是 href="" 的連結，點了會重新整理頁面；改成有圖示的按鈕，功能尚未開放時給提示 */}
           <div className="chin-reply">
-            <a href="">回復</a>
-            <a href="">有幫助</a>
-            <a href="">檢舉</a>
+            {[['回覆', FiMessageCircle], ['有幫助', FiThumbsUp], ['檢舉', FiFlag]].map(([label, Icon]) => (
+              <button type="button" key={label}
+                onClick={() => Swal.fire({ icon: 'info', title: '此功能尚未開放', showConfirmButton: false, timer: 1200 })}>
+                <Icon /><span>{label}</span>
+              </button>
+            ))}
           </div>
         </div>
       </div>
