@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import '../I_css/MemberEdit.scss'
 import '../I_css/MemberSidebar.scss'
-import { FiUser, FiFileText, FiHeart, FiTag, FiBookOpen, FiChevronDown } from 'react-icons/fi'
+import { FiUser, FiFileText, FiHeart, FiTag, FiBookOpen, FiChevronDown, FiClipboard } from 'react-icons/fi'
+import { adminGet } from '../../api/orderStatus'
 
 // 會員中心選單（2026 改寫）
 // 原本：手機版抽屜選單的連結沒有網址、頭像是外部假圖、連結裡又包連結（HTML 不合法）；
@@ -62,6 +63,13 @@ function MemberSidebar() {
   const activeKey = active ? active.key : ''
   const inStories = STORY_LINKS.some(s => s.key === activeKey)
   const [storyOpen, setStoryOpen] = useState(inStories)
+  // 2026 訂單狀態流程：管理員多一個「訂單管理」連結（離開會員中心）
+  const [isAdmin, setIsAdmin] = useState(false)
+  useEffect(() => {
+    adminGet('/me')
+      .then(r => setIsAdmin(!!r.data.isAdmin))
+      .catch(() => setIsAdmin(false))
+  }, [])
   // 窄螢幕的分頁標籤：目前頁面的標籤在畫面外時（例如「草稿」），捲到看得到的位置
   const tabsRef = useRef(null)
   useEffect(() => {
@@ -116,6 +124,16 @@ function MemberSidebar() {
                 ''
               )}
             </li>
+            {isAdmin ? (
+              <li className="irene-nav-admin">
+                <a href="/admin/orders">
+                  <FiClipboard />
+                  訂單管理
+                </a>
+              </li>
+            ) : (
+              ''
+            )}
           </ul>
         </div>
       </aside>
@@ -127,6 +145,7 @@ function MemberSidebar() {
             {l.label}
           </a>
         ))}
+        {isAdmin ? <a href="/admin/orders">訂單管理</a> : ''}
       </nav>
     </>
   )

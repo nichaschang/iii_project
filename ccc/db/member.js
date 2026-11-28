@@ -1,5 +1,6 @@
 const express = require('express')
 const db = require(__dirname + '/db_connect')
+const orderStatus = require(__dirname + '/orderStatus')
 const router = express.Router()
 const multer = require('multer')
 const crypto = require('crypto')
@@ -136,22 +137,32 @@ router.get('/orders', (req, res) => {
   let sql = `SELECT d.orderId, MIN(d.created_at) AS created_at,
       GROUP_CONCAT(DISTINCT d.outStatus) AS outStatus,
       SUM(d.count) AS itemCount, COUNT(*) AS lineCount,
-      b.total, b.discount, b.shipcost
+      b.total, b.discount, b.shipcost, l.deliveredAt
     FROM \`orderdetail\` d
     LEFT JOIN (SELECT orderId, MAX(total) AS total, MAX(discount) AS discount, MAX(shipcost) AS shipcost
       FROM \`orderbuyer\` GROUP BY orderId) b ON b.orderId = d.orderId
+    LEFT JOIN (SELECT orderId, MAX(created_at) AS deliveredAt FROM \`order_status_log\`
+      WHERE status = '已送達' GROUP BY orderId) l ON l.orderId = d.orderId
     WHERE d.mId = ?
-    GROUP BY d.orderId, b.total, b.discount, b.shipcost
+    GROUP BY d.orderId, b.total, b.discount, b.shipcost, l.deliveredAt
     ORDER BY created_at DESC`
   db.queryAsync(sql, [memberId])
     .then(r => {
       return res.json(
-        r.map(o => ({
+        r.map(o => {
+          // 2026 訂單狀態流程：顯示狀態與會員可用的動作（取消、退貨）
+          const d = orderStatus.describe(o.outStatus, o.deliveredAt)
+          return {
           ...o,
+          displayStatus: d.displayStatus,
+          canCancel: d.canCancel,
+          canReturn: d.canReturn,
+          returnDeadline: d.returnDeadline,
           itemCount: Number(o.itemCount),
           payable:
             o.total === null ? null : Number(o.total) - (Number(o.discount) || 0),
-        }))
+          }
+        })
       )
     })
     .catch(error => {

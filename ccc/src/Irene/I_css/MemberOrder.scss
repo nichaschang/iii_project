@@ -292,3 +292,18 @@
     justify-content: flex-end;
   }
 }
+
+// 2026 訂單狀態流程
+.irene-order-card-hint {
+  grid-column: 1 / -1;
+  justify-self: end;
+  margin-top: -4px;
+  color: #6b3fa0;
+  font-size: 12px;
+}
+.irene-order-modal-sub {
+  margin: 20px 0 10px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #555;
+}

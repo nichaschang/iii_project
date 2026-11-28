@@ -31,7 +31,8 @@ tripleC 是一個專賣 **3C 運動與生活配件** 的電商網站，商品分
 | 折價券 | 購物車頁與結帳頁都能選；每張券顯示可折金額或不能使用的原因，金額由伺服器試算 | 金額框「選擇折價券」 |
 | 結帳 | 訂購人資料、運送方式（7-11 地圖選門市、萊爾富、宅配）、付款方式（貨到付款、信用卡、ATM）、發票（個人、捐贈、公司戶統編檢查） | `/OrderInfo` |
 | 建立訂單 | 伺服器在同一個交易中重算金額、檢查並扣庫存、核銷優惠券、產生訂單編號 | — |
-| 訂單明細 | 結帳完成後顯示，重新整理也能查看（只能看自己的訂單） | `/Orderbill/:訂單編號` |
+| 訂單明細 | 結帳完成後顯示，重新整理也能查看（只能看自己的訂單）；含狀態歷程，出貨前可取消 | `/Orderbill/:訂單編號` |
+| 訂單狀態 | 訂單處理中 → 已出貨 → 已送達（7 天後顯示已完成）；出貨前可取消（退回庫存與優惠券），送達後 7 天內可申請退貨（填原因，申請即完成並退回庫存） | 見下方「訂單狀態流程」 |
 
 ### 會員
 
@@ -39,7 +40,7 @@ tripleC 是一個專賣 **3C 運動與生活配件** 的電商網站，商品分
 |---|---|---|
 | 註冊、登入、登出 | 伺服器驗證帳密並以 session 記住登入；停用帳號不能登入 | `/memberlogin` |
 | 會員資料 | 修改 email、密碼、姓名、性別、生日、電話、地址（含格式檢查） | `/memberedit` |
-| 交易紀錄 | 一張訂單一列，可依期間、未出貨、日期區間、訂單編號篩選，點開看明細 | `/memberedit/memberorder/:帳號` |
+| 交易紀錄 | 一張訂單一張卡片，可依期間、未出貨、日期區間、訂單編號篩選；可取消訂單、申請退貨，明細含狀態歷程 | `/memberedit/memberorder/:帳號` |
 | 我的收藏 | 收藏的商品清單 | `/member/ShopCartLike` |
 | 我的優惠券 | 分成可使用／已使用／已過期 | `/memberedit/memberCoupon` |
 
@@ -58,13 +59,19 @@ tripleC 是一個專賣 **3C 運動與生活配件** 的電商網站，商品分
 | 寫故事 | 圖文編輯器、儲存草稿、發表 | `/member/upload-stories` |
 | 我的故事 | 已發表故事（可隱藏、刪除）、草稿、讀者留言與回覆 | `/member/stories`、`/member/stories/drafts` |
 
+### 訂單管理（店家端）
+
+| 功能 | 說明 | 網址 |
+|---|---|---|
+| 訂單管理 | 依狀態分頁籤（含筆數）、搜尋訂單編號／姓名／電話、分頁；標記已出貨、已送達，或取消處理中的訂單；明細含狀態歷程。只有 `ADMIN_ACCOUNTS` 列出的帳號能使用，管理員在會員選單會看到「訂單管理」 | `/admin/orders` |
+
 ### 後台 API
 
 後台畫面是另一個專案，這裡只提供 API（`/backend/*`）：留言回覆管理、圖片上傳、商品資料匯入、優惠券與廣告管理等。
 
 ### 尚未提供的功能
 
-- 退貨與訂單評價（交易紀錄中顯示「尚未開放」）。
+- 訂單評價（交易紀錄中顯示「尚未開放」）。
 - 實際的線上付款（信用卡、ATM 目前只記錄付款方式）。
 - 故事留言的「有幫助」「檢舉」。
 
@@ -108,6 +115,8 @@ cp .env.example .env
 
 打開 `.env` 填入資料庫密碼（`DB_PASSWORD`、`DB_ROOT_PASSWORD`）。兩套設定共用這個檔案。
 
+訂單管理頁的管理員帳號用 `ADMIN_ACCOUNTS` 設定（逗號分隔）。開發版沒設定時預設是測試帳號 `test`；正式版沒設定時沒有人能進入訂單管理。
+
 ### 開發版
 
 ```bash
@@ -144,7 +153,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 | `docker/node.Dockerfile` | 開發版的 Node 環境 |
 | `docker/prod.Dockerfile` | 正式版映像（`web`：打包＋nginx；`api`：Express） |
 | `docker/nginx.conf` | 正式版前端：靜態檔、圖片、React Router 網址 |
-| `docker/db-init/` | 第一次建立資料庫時依序執行：匯入資料（01）、商品分類欄位（02）、會員購物車資料表（03） |
+| `docker/db-init/` | 第一次建立資料庫時依序執行：匯入資料（01）、商品分類欄位（02）、會員購物車資料表（03）、訂單狀態紀錄表（04） |
 | `.env.example` | 環境變數範本 |
 
 ## 商品 API（2026 重構）
@@ -156,7 +165,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 | GET | `/api/categories` | 分類清單（slug、中文名稱、英文標題、是否可比較、商品數） |
 | GET | `/api/products` | 商品列表，參數見下 |
 
-`/api/products` 參數：`category`（`watch`／`headset`／`actioncamera`／`surrounding`，也接受分類 id 或中文名稱）、`brand`（可重複）、`minPrice`、`maxPrice`、`sort`（`default`／`newest`／`price_asc`／`price_desc`／`hot`）、`page`、`pageSize`（最多 48）、`exclude`（排除某個商品）。
+`/api/products` 參數：`category`（`watch`／`headset`／`actioncamera`／`surrounding`，也接受分類 id 或中文名稱）、`brand`（可重複）、`minPrice`、`maxPrice`、`sort`（`default`／`newest`／`price_asc`／`price_desc`／`hot`）、`page`、`pageSize`（最多 48）、`exclude`（排除商品，可重複或逗號分隔）。
 
 回應格式：`{ data: [...], meta: { total, page, pageSize, totalPages, category, brands, priceRange } }`；錯誤為 `{ error: { code, message } }`。
 
@@ -168,10 +177,29 @@ docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < docker
 
 前端四個分類頁共用 `ccc/src/chin/CategoryPage.js`，透過 `ccc/src/api/client.js` 呼叫 API（伺服器位址可用 `REACT_APP_API_URL` 設定）。
 
+## 訂單狀態流程
+
+```
+訂單處理中 ──店家：標記已出貨──▶ 已出貨 ──店家：標記已送達──▶ 已送達 ──超過 7 天──▶（顯示為）已完成
+    │                                                          │
+    └─會員或店家：取消──▶ 已取消（退回庫存與優惠券）            └─會員 7 天內申請退貨──▶ 退貨完成（退回庫存）
+```
+
+- 狀態存在 `orderdetail.outStatus`；每次變更另記一筆到 `order_status_log`（時間、操作者、原因），由 `docker/db-init/04-order-status.sql` 建立。已經建立過的資料庫可手動執行一次（可重複執行）：
+
+  ```bash
+  docker compose exec -T db sh -c 'mysql --default-character-set=utf8mb4 -uroot -p"$MYSQL_ROOT_PASSWORD"' < docker/db-init/04-order-status.sql
+  ```
+
+- 會員 API（需登入）：`POST /shopCart/order/:orderId/cancel`、`POST /shopCart/order/:orderId/return`（`{ reason }`）。
+- 管理員 API（需登入且帳號在 `ADMIN_ACCOUNTS`）：`GET /api/admin/me`、`GET /api/admin/orders?status=&q=&page=`、`GET /api/admin/orders/:orderId`、`POST /api/admin/orders/:orderId/status`（`{ to, note }`）。
+- 程式：`ccc/db/orderStatus.js`（狀態與可做的變更）、`ccc/db/adminOrders.js`、`ccc/src/mao/AdminOrders.js`、`ccc/src/api/orderStatus.js`。
+
 ## 測試帳號
 
 - 初始資料的會員 1～36 號密碼以 SHA1 儲存，登入時輸入明碼即可，例如帳號 `test`、密碼 `test`。
 - 也可以在網站上自行註冊新會員。
+- 開發版的 `test` 同時是訂單管理的管理員。
 
 ## 模組分工
 

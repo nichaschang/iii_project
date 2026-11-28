@@ -17,12 +17,15 @@
 ## [未發布]
 
 ### ⚠ 不相容
+- 已存在的資料庫要手動執行一次 `docker/db-init/04-order-status.sql`（建立訂單狀態紀錄表；可重複執行）。
 - 已存在的資料庫要手動執行一次 `docker/db-init/03-member-cart.sql`（全新建立的資料庫會自動執行）。
 - 結帳（`POST /shopCart/checkout`）與查詢訂單（`GET /shopCart/order/:orderId`）改用伺服器 session 判斷會員，不再接受前端傳來的 `mId`；沒有登入 session 時回 401。在這次更新前登入的會員，結帳時會被要求重新登入一次（購物車內容保留）。
 - 移除舊結帳流程的 API：`GET /shopCart/shopCart`、`GET /shopCart/orderbuyerInfo`、`POST /shopCart/orderBuyerInfo`、`POST /shopCart/orderproductInfo`、`POST /shopCart/orderBuyerInfoReturn`。
 - 會員訂單列表從 `GET /member/searchorder/:account` 改為 `GET /member/orders`，會員由登入 session 決定，沒有登入時回 401；舊路徑移除。
 
 ### 新增
+- 訂單狀態流程：訂單處理中 → 已出貨 → 已送達（送達 7 天後顯示「已完成」）。會員可在出貨前取消訂單（退回庫存與使用的優惠券），送達後 7 天內可申請退貨（選擇原因，申請即完成並退回庫存）；交易紀錄與訂單明細頁顯示狀態標籤與狀態歷程（時間、操作者、原因）。新增 `POST /shopCart/order/:orderId/cancel`、`POST /shopCart/order/:orderId/return`。
+- 訂單管理頁 `/admin/orders`（店家端）：依狀態分頁籤與筆數、搜尋、分頁，標記已出貨／已送達或取消訂單，明細含狀態歷程；只有環境變數 `ADMIN_ACCOUNTS` 列出的帳號能使用（開發版預設 `test`），管理員在會員選單看到「訂單管理」。新增 `/api/admin/me`、`/api/admin/orders`、`/api/admin/orders/:orderId`、`/api/admin/orders/:orderId/status`。
 - 會員購物車：登入後購物車存在伺服器（新資料表 `cart_items`，由 `docker/db-init/03-member-cart.sql` 建立），換電腦或換瀏覽器都看得到；登入時把未登入時加入的商品合併進來（同一商品取較大數量）；切回分頁時讀取其他裝置的變動；結帳成功後已購買的商品自動從購物車移除。新增 `GET /shopCart/cart`、`PUT /shopCart/cart`、`POST /shopCart/cart/merge`（需登入）。
 - `POST /shopCart/quote` 金額試算：回傳小計、運費、折扣、總金額，每張優惠券能折多少或不能用的原因，以及超過庫存的商品；與結帳共用同一套價格與優惠券規則，不寫入任何資料。
 - 折價券清單顯示每張券「可折 $X」或不能使用的原因（例如「這張優惠券需要適用商品滿 2 件」）；購物車數量超過庫存時，金額框直接提示。
@@ -77,6 +80,7 @@
 - 推薦產品卡片的收藏愛心：已收藏的商品一開始不是紅色，取消收藏後仍維持紅色；未登入時改用提示視窗（原本是瀏覽器 alert）；加入購物車超過庫存時不再顯示「已加入購物車」。
 - 推薦產品卡片固定 280px 寬，在輪播裡互相重疊；「推薦產品」標題寬度只有 20%，在一般桌機寬度會斷成兩行。
 - 7-11 門市地圖的標記圖示改從 jsDelivr 載入（原本的 cdn.rawgit.com 已停止服務）。
+- 舊訂單中狀態為空白或字串 `undefined` 的明細改為「訂單處理中」。
 - 信用卡有效期限的年份從三年前開始，預設選到已過期的年份；改成從今年開始。
 - 會員中心點開訂單明細一律顯示「登入已過期」：明細請求沒有帶登入 cookie（購物車改用 session 後出現的問題）。
 - 改掉網址裡的會員編號就能看到別人的訂單列表（改由 session 判斷）。

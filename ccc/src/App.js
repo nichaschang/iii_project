@@ -37,6 +37,7 @@ import ShopCartList from './mao/ShopCartList'
 import ShopCartLike from './mao/ShopCartLike'
 import OrderInfo from './mao/OrderInfo'
 import Orderbill from './mao/Orderbill'
+import AdminOrders from './mao/AdminOrders'
 //import Irene
 import MemberLogin from './Irene/MemberLogin'
 import MemberEdit from './Irene/MemberEdit'
@@ -110,6 +111,10 @@ function App() {
             </Route>
             <Route path="/OrderInfo">
               <OrderInfo />
+            </Route>
+            {/* 2026 訂單狀態流程：訂單管理（店家端，需管理員帳號） */}
+            <Route path="/admin/orders">
+              <AdminOrders />
             </Route>
             <Route path="/Orderbill/:orderId?">
               <Orderbill />

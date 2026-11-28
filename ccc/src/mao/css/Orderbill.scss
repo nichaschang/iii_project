@@ -175,3 +175,17 @@
     }
   }
 }
+
+// 2026 訂單狀態流程：取消訂單按鈕放在最左邊
+.Mao-bill-cancel {
+  margin-right: auto !important;
+  color: #b42318 !important;
+  border-color: #e4b3ae !important;
+  background: #fff !important;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .Mao-bill-cancel {
+    margin-right: 0 !important;
+  }
+}

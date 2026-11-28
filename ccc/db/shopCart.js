@@ -1,6 +1,7 @@
 const express = require('express')
 const { checkout, getOrder, quote, CheckoutError } = require(__dirname + '/checkout')
 const { getCart, replaceCart, mergeCart, CartError } = require(__dirname + '/cart')
+const { STATUS, changeStatus, OrderStatusError } = require(__dirname + '/orderStatus')
 const router = express.Router()
 
 // 結帳（2026 修正）：由後端計算金額，並在同一個交易內建單、扣庫存、核銷優惠券
@@ -73,4 +74,24 @@ router.get('/order/:orderId', async (req, res) => {
 //   POST /orderBuyerInfo      不需登入、不檢查庫存與金額就能寫入訂單買家資料
 //   POST /orderproductInfo    不需登入就能寫入訂單商品
 //   POST /orderBuyerInfoReturn 不需登入就能把任何訂單改成「申請退貨中」
+// 2026 訂單狀態流程：會員取消訂單（出貨前）、申請退貨（送達後 7 天內，申請即完成）
+async function memberStatusRoute(req, res, to, note) {
+  const memberId = req.session && req.session.memberId
+  if (!memberId) return res.status(401).json(UNAUTHENTICATED)
+  try {
+    await changeStatus(req.params.orderId, to, { actor: 'member', actorId: memberId, note })
+    const order = await getOrder(req.params.orderId, memberId)
+    res.json({ success: true, order })
+  } catch (err) {
+    if (err instanceof OrderStatusError) return res.status(err.httpStatus).json({ success: false, message: err.message })
+    console.error('order status change failed', err)
+    res.status(500).json({ success: false, message: '系統忙碌，請稍後再試' })
+  }
+}
+
+router.post('/order/:orderId/cancel', (req, res) => memberStatusRoute(req, res, STATUS.CANCELLED, '會員取消'))
+router.post('/order/:orderId/return', (req, res) =>
+  memberStatusRoute(req, res, STATUS.RETURNED, String((req.body && req.body.reason) || '').trim())
+)
+
 module.exports = router

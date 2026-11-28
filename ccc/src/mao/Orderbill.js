@@ -8,6 +8,9 @@ import { fetchOrder } from './actions/ShopCartAction'
 import { askRelogin } from '../Irene/actions/memberAction'
 import MaoAD from './component/MaoAD'
 import { FaCheckCircle } from 'react-icons/fa'
+import Swal from 'sweetalert2'
+import OrderTimeline from './component/OrderTimeline'
+import { statusClass, statusText, cancelOrder } from '../api/orderStatus'
 
 // 訂單完成／訂單明細頁（購物流程第 3 步）
 // 2026 改寫：原本把訂單資訊塞在表格的表頭裡（<tr> 底下直接放 <div>，HTML 結構不合法）、
@@ -60,6 +63,28 @@ function Orderbill(props) {
   }, [orderId])
 
   const { loading, order, message } = state
+
+  // 2026 訂單狀態流程：出貨前可以直接在這頁取消訂單
+  const handleCancel = () => {
+    Swal.fire({
+      icon: 'warning',
+      title: '確定取消這張訂單？',
+      text: '取消後商品庫存與使用的優惠券會退回，無法復原。',
+      showCancelButton: true,
+      confirmButtonText: '取消訂單',
+      cancelButtonText: '先不要',
+    }).then(async res => {
+      if (!res.value) return
+      const r = await cancelOrder(order.orderId)
+      if (r.status === 401) return askRelogin('重新登入後就能管理訂單')
+      if (!r.data || !r.data.success) {
+        Swal.fire({ icon: 'error', title: '無法取消', text: (r.data && r.data.message) || '系統忙碌，請稍後再試' })
+        return
+      }
+      setState({ loading: false, order: r.data.order, message: '' })
+      Swal.fire({ icon: 'success', title: '訂單已取消', showConfirmButton: false, timer: 1300 })
+    })
+  }
   const orderListLink = `/memberedit/memberorder/${username}`
 
   let content
@@ -86,7 +111,7 @@ function Orderbill(props) {
     ]
     content = (
       <>
-        {justPlaced ? (
+        {justPlaced && order.status === '訂單處理中' ? (
           <div className="Mao-bill-success" role="status">
             <FaCheckCircle className="Mao-bill-success-icon" />
             <div>
@@ -105,7 +130,9 @@ function Orderbill(props) {
               <h2 className="Mao-bill-id">{order.orderId}</h2>
               <small>訂購時間　{order.createdAt}</small>
             </div>
-            <span className="Mao-bill-status">{order.status}</span>
+            <span className={`Mao-status ${statusClass(order.displayStatus || order.status)}`}>
+              {statusText(order.displayStatus || order.status)}
+            </span>
           </div>
           <dl className="Mao-bill-info">
             {info.map(box => (
@@ -117,6 +144,11 @@ function Orderbill(props) {
               </div>
             ))}
           </dl>
+        </section>
+
+        <section className="Mao-checkout-section">
+          <h2 className="Mao-checkout-title">訂單狀態</h2>
+          <OrderTimeline history={order.history} />
         </section>
 
         <section className="Mao-checkout-section">
@@ -167,6 +199,13 @@ function Orderbill(props) {
         </section>
 
         <div className="Mao-bill-actions">
+          {order.canCancel ? (
+            <button type="button" className="Mao-order-Info-btn Mao-order-btn-color-white Mao-bill-cancel" onClick={handleCancel}>
+              取消訂單
+            </button>
+          ) : (
+            ''
+          )}
           <Link to={orderListLink} className="Mao-order-Info-btn Mao-order-btn-color-white">
             查看交易紀錄
           </Link>

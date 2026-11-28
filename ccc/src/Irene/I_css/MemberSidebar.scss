@@ -163,3 +163,10 @@ $member-content-height: 640px;
     min-height: 480px;
   }
 }
+
+// 管理員才看得到的「訂單管理」（2026 訂單狀態流程）
+.irene-nav-admin {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #eee;
+}

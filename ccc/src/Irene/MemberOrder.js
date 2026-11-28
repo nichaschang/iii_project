@@ -15,12 +15,14 @@ import { connect } from 'react-redux'
 //action
 import { bindActionCreators } from 'redux'
 import { getServerMemberOrder, askRelogin } from './actions/memberAction'
+import { API_BASE } from '../api/client'
+import { statusClass, statusText, formatDate, cancelOrder, returnOrder } from '../api/orderStatus'
+import OrderTimeline from '../mao/component/OrderTimeline'
 
 // 2026 修正：訂單時間字串（YYYY-MM-DD HH:mm:ss）轉成 Date，方便做日期篩選
 const toDate = str => new Date(String(str || '').replace(' ', 'T'))
 const money = n =>
   n === null || n === undefined || isNaN(n) ? '-' : '$' + Number(n).toLocaleString()
-const statusText = s => (!s || s === 'undefined' ? '未知' : s)
 
 function MemberOrder(props) {
   // console.log('props', props.data[0].orderId)
@@ -49,7 +51,7 @@ function MemberOrder(props) {
     setDetail(null)
     setDetailError('')
     // 2026 修正：伺服器用登入狀態判斷會員，必須帶上登入 cookie（原本沒帶，明細一律顯示登入已過期）
-    fetch(`http://localhost:5500/shopCart/order/${encodeURIComponent(orderId)}`, {
+    fetch(`${API_BASE}/shopCart/order/${encodeURIComponent(orderId)}`, {
       credentials: 'include',
     })
       .then(r => r.json())
@@ -64,6 +66,66 @@ function MemberOrder(props) {
       .catch(() => setDetailError('無法連線到伺服器，請稍後再試'))
   }
   const closeDetail = () => setDetailId(null)
+
+  // 2026 訂單狀態流程：取消訂單、申請退貨後，重新整理清單與明細
+  const afterChange = (r, okText) => {
+    if (r.status === 401) return askRelogin('重新登入後就能管理訂單')
+    if (!r.data || !r.data.success) {
+      Swal.fire({ icon: 'error', title: '無法完成', text: (r.data && r.data.message) || '系統忙碌，請稍後再試' })
+      return
+    }
+    props.getServerMemberOrder()
+    if (detailId === r.data.order.orderId) setDetail(r.data.order)
+    Swal.fire({ icon: 'success', title: okText, showConfirmButton: false, timer: 1300 })
+  }
+
+  const handleCancel = orderId => {
+    Swal.fire({
+      icon: 'warning',
+      title: '確定取消這張訂單？',
+      text: `${orderId}：取消後商品庫存與使用的優惠券會退回，無法復原。`,
+      showCancelButton: true,
+      confirmButtonText: '取消訂單',
+      cancelButtonText: '先不要',
+    }).then(async res => {
+      if (!res.value) return
+      afterChange(await cancelOrder(orderId), '訂單已取消')
+    })
+  }
+
+  const RETURN_REASONS = ['商品瑕疵或故障', '與商品描述不符', '規格或尺寸不合', '不想要了', '其他']
+  const handleReturn = (orderId, deadline) => {
+    Swal.fire({
+      title: '申請退貨',
+      html:
+        `<p style="font-size:14px;color:#666;margin:0 0 12px">${orderId}　退貨期限 ${formatDate(deadline)}</p>` +
+        '<select id="irene-return-reason" class="swal2-select" style="display:flex;width:100%;margin:0 0 10px">' +
+        '<option value="">請選擇退貨原因</option>' +
+        RETURN_REASONS.map(r => `<option value="${r}">${r}</option>`).join('') +
+        '</select>' +
+        '<textarea id="irene-return-note" class="swal2-textarea" style="display:flex;width:100%;margin:0" maxlength="150" placeholder="補充說明（選填）"></textarea>',
+      showCancelButton: true,
+      confirmButtonText: '送出退貨',
+      cancelButtonText: '取消',
+      focusConfirm: false,
+      preConfirm: () => {
+        const reason = document.getElementById('irene-return-reason').value
+        const note = document.getElementById('irene-return-note').value.trim()
+        if (!reason) {
+          Swal.showValidationMessage('請選擇退貨原因')
+          return false
+        }
+        if (reason === '其他' && !note) {
+          Swal.showValidationMessage('選擇「其他」時請填寫補充說明')
+          return false
+        }
+        return note ? `${reason}：${note}` : reason
+      },
+    }).then(async res => {
+      if (!res.value) return
+      afterChange(await returnOrder(orderId, res.value), '退貨完成')
+    })
+  }
 
   const handleQuick = value => {
     setQuick(value)
@@ -99,8 +161,8 @@ function MemberOrder(props) {
   const filtered = orders.filter(v => {
     const t = toDate(v.created_at)
     if (!isNaN(t) && (t < dayStart || t > dayEnd)) return false
-    if (quick === 'unshipped' && /已出貨|已送達|已完成/.test(v.outStatus || ''))
-      return false
+    // 2026 訂單狀態流程：未出貨＝還在處理中（已取消的不算）
+    if (quick === 'unshipped' && v.outStatus !== '訂單處理中') return false
     if (
       searchbar.trim() &&
       !String(v.orderId)
@@ -117,9 +179,6 @@ function MemberOrder(props) {
     ['year', '1 年內'],
     ['unshipped', '未出貨'],
   ]
-  // 狀態標籤顏色：處理中（黃）、已出貨／完成（綠）、退貨（灰）
-  const statusClass = s =>
-    /退貨/.test(s || '') ? 'is-returned' : /已出貨|已送達|已完成/.test(s || '') ? 'is-done' : 'is-pending'
 
   // 2026 改寫：原本是 7 欄表格（手機上欄位超出畫面），改成一張訂單一張卡片；篩選條件集中在一列
   return (
@@ -205,8 +264,8 @@ function MemberOrder(props) {
                       <b>{v.orderId}</b>
                       <small>{v.created_at}</small>
                     </div>
-                    <span className={`irene-order-status ${statusClass(v.outStatus)}`}>
-                      {statusText(v.outStatus)}
+                    <span className={`Mao-status ${statusClass(v.displayStatus || v.outStatus)}`}>
+                      {statusText(v.displayStatus || v.outStatus)}
                     </span>
                   </div>
                   <div className="irene-order-card-sum">
@@ -217,13 +276,29 @@ function MemberOrder(props) {
                     <button type="button" className="is-primary" onClick={() => openDetail(v.orderId)}>
                       查看明細
                     </button>
-                    <button type="button" onClick={notOpen}>
-                      退貨
-                    </button>
+                    {v.canCancel ? (
+                      <button type="button" onClick={() => handleCancel(v.orderId)}>
+                        取消訂單
+                      </button>
+                    ) : (
+                      ''
+                    )}
+                    {v.canReturn ? (
+                      <button type="button" onClick={() => handleReturn(v.orderId, v.returnDeadline)}>
+                        申請退貨
+                      </button>
+                    ) : (
+                      ''
+                    )}
                     <button type="button" onClick={notOpen}>
                       評價
                     </button>
                   </div>
+                  {v.canReturn ? (
+                    <small className="irene-order-card-hint">可在 {formatDate(v.returnDeadline)} 前申請退貨</small>
+                  ) : (
+                    ''
+                  )}
                 </li>
               ))}
             </ul>
@@ -247,8 +322,8 @@ function MemberOrder(props) {
             <>
               <div className="irene-order-modal-meta">
                 <span>下單時間　{detail.createdAt}</span>
-                <span className={`irene-order-status ${statusClass(detail.status)}`}>
-                  {statusText(detail.status)}
+                <span className={`Mao-status ${statusClass(detail.displayStatus || detail.status)}`}>
+                  {statusText(detail.displayStatus || detail.status)}
                 </span>
               </div>
               <dl className="Mao-bill-info">
@@ -266,6 +341,9 @@ function MemberOrder(props) {
                   </div>
                 ))}
               </dl>
+              <h6 className="irene-order-modal-sub">訂單狀態</h6>
+              <OrderTimeline history={detail.history} />
+              <h6 className="irene-order-modal-sub">商品</h6>
               <ul className="Mao-cart-list irene-order-modal-items">
                 {detail.items.map((item, i) => (
                   <li key={`${item.itemId}-${i}`} className="Mao-cart-item">
@@ -306,6 +384,20 @@ function MemberOrder(props) {
           )}
         </Modal.Body>
         <Modal.Footer>
+          {detail && detail.canCancel ? (
+            <Button variant="outline-secondary" onClick={() => handleCancel(detail.orderId)}>
+              取消訂單
+            </Button>
+          ) : (
+            ''
+          )}
+          {detail && detail.canReturn ? (
+            <Button variant="outline-secondary" onClick={() => handleReturn(detail.orderId, detail.returnDeadline)}>
+              申請退貨
+            </Button>
+          ) : (
+            ''
+          )}
           <Button variant="dark" onClick={closeDetail}>
             關閉
           </Button>
