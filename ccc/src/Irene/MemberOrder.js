@@ -52,10 +52,10 @@ function MemberOrder(props) {
     setDetailId(orderId)
     setDetail(null)
     setDetailError('')
-    const mId = localStorage.getItem('userId')
-    fetch(
-      `http://localhost:5500/shopCart/order/${encodeURIComponent(orderId)}?mId=${encodeURIComponent(mId)}`
-    )
+    // 2026 修正：伺服器用登入狀態判斷會員，必須帶上登入 cookie（原本沒帶，明細一律顯示登入已過期）
+    fetch(`http://localhost:5500/shopCart/order/${encodeURIComponent(orderId)}`, {
+      credentials: 'include',
+    })
       .then(r => r.json())
       .then(data => {
         if (data && data.success) setDetail(data.order)

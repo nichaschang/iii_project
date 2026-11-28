@@ -203,25 +203,23 @@ export const getMemberOrder = userData => ({
 })
 
 export const getServerMemberOrder = () => {
-  const accountId = localStorage.getItem('userId')
+  // 2026 修正：改用 GET /member/orders，會員由伺服器的登入狀態決定（不再把會員編號放在網址）
   return async dispatch => {
-    const request = new Request(
-      'http://localhost:5500/member/searchorder/' + accountId,
-      {
+    try {
+      const res = await fetch('http://localhost:5500/member/orders', {
         method: 'GET',
         credentials: 'include',
-        headers: new Headers({
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        }),
+        headers: { Accept: 'application/json' },
+      })
+      const data = await res.json().catch(() => null)
+      if (res.status === 401) {
+        Swal.fire({ icon: 'warning', title: '登入已過期', text: '請重新登入後再查看訂單' })
+        return dispatch(getMemberOrder([]))
       }
-    )
-    // console.log('account', accountId)
-    // console.log('userData', userData)
-    const res = await fetch(request)
-    const data = await res.json()
-    // console.log('the', data)
-
-    dispatch(getMemberOrder(data))
+      dispatch(getMemberOrder(Array.isArray(data) ? data : []))
+    } catch (e) {
+      Swal.fire({ icon: 'error', title: '無法連線到伺服器', text: '請稍後再試' })
+      dispatch(getMemberOrder([]))
+    }
   }
 }

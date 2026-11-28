@@ -20,6 +20,7 @@
 - 已存在的資料庫要手動執行一次 `docker/db-init/03-member-cart.sql`（全新建立的資料庫會自動執行）。
 - 結帳（`POST /shopCart/checkout`）與查詢訂單（`GET /shopCart/order/:orderId`）改用伺服器 session 判斷會員，不再接受前端傳來的 `mId`；沒有登入 session 時回 401。在這次更新前登入的會員，結帳時會被要求重新登入一次（購物車內容保留）。
 - 移除舊結帳流程的 API：`GET /shopCart/shopCart`、`GET /shopCart/orderbuyerInfo`、`POST /shopCart/orderBuyerInfo`、`POST /shopCart/orderproductInfo`、`POST /shopCart/orderBuyerInfoReturn`。
+- 會員訂單列表從 `GET /member/searchorder/:account` 改為 `GET /member/orders`，會員由登入 session 決定，沒有登入時回 401；舊路徑移除。
 
 ### 新增
 - 會員購物車：登入後購物車存在伺服器（新資料表 `cart_items`，由 `docker/db-init/03-member-cart.sql` 建立），換電腦或換瀏覽器都看得到；登入時把未登入時加入的商品合併進來（同一商品取較大數量）；切回分頁時讀取其他裝置的變動；結帳成功後已購買的商品自動從購物車移除。新增 `GET /shopCart/cart`、`PUT /shopCart/cart`、`POST /shopCart/cart/merge`（需登入）。
@@ -41,6 +42,8 @@
 - 舊 API 不需登入就能寫入訂單、把任何訂單改成「申請退貨中」、用訂單編號查到買家個資（已移除）。
 - 結帳可冒用別人的會員編號與優惠券（改由 session 判斷）。
 - 關閉的折價券視窗雖然看不見，仍會擋住結帳表單中間欄位的點擊。
+- 會員中心點開訂單明細一律顯示「登入已過期」：明細請求沒有帶登入 cookie（購物車改用 session 後出現的問題）。
+- 改掉網址裡的會員編號就能看到別人的訂單列表（改由 session 判斷）。
 - 7-11 門市地圖往下捲時會蓋住導覽列。
 - 捲動時畫面頂端出現的重複金額列會疊在導覽列上，已移除。
 - 運費、小計、折扣、總金額加上千分位與 `$`（原本顯示 23400，商品卻是 $23,400）。
