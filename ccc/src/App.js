@@ -6,7 +6,7 @@ import './App.css'
 import 'bootstrap/dist/css/bootstrap.min.css'
 import { Button, Container } from 'react-bootstrap'
 import Toast from 'react-bootstrap/Toast'
-import { BrowserRouter as Router, Route, Switch } from 'react-router-dom'
+import { BrowserRouter as Router, Route, Switch, Redirect } from 'react-router-dom'
 
 //import Header Footer
 import Footer from './components/common/Footer'
@@ -18,12 +18,10 @@ import ScrollToTop from './components/ScrollToTop'
 //import biki
 import Home from './biki/Home'
 import Stories from './biki/Stories'
-import UploadStory from './biki/UploadStory'
+import StoryEditorPage from './biki/StoryEditorPage'
 import Story from './biki/Story'
 import MemberStories from './biki/MemberStories'
 import MemberDrafts from './biki/MemberDrafts'
-import MemberDraft from './biki/MemberDraft'
-import MemberStory from './biki/MemberStory'
 import MemberStoryReplies from './biki/MemberStoryReplies'
 import Search from './biki/Search'
 
@@ -127,18 +125,22 @@ function App() {
             <Route path="/getCoupon">
               <GetCoupon />
             </Route>
-            <Route path="/member/upload-stories">
-              <UploadStory />
+            {/* 2026：故事的撰寫與編輯改到獨立的編輯頁，舊網址轉過去 */}
+            <Route path="/story-editor/new">
+              <StoryEditorPage mode="new" />
             </Route>
-            <Route path="/member/stories/story/:id">
-              <MemberStory />
+            <Route path="/story-editor/story/:id">
+              <StoryEditorPage mode="story" />
             </Route>
+            <Route path="/story-editor/draft/:id">
+              <StoryEditorPage mode="draft" />
+            </Route>
+            <Redirect from="/member/upload-stories" to="/story-editor/new" />
+            <Redirect from="/member/stories/story/:id" to="/story-editor/story/:id" />
             <Route path="/member/stories/:id/replies">
               <MemberStoryReplies />
             </Route>
-            <Route path="/member/stories/draft/:id">
-              <MemberDraft />
-            </Route>
+            <Redirect from="/member/stories/draft/:id" to="/story-editor/draft/:id" />
             <Route path="/member/stories/drafts">
               <MemberDrafts />
             </Route>

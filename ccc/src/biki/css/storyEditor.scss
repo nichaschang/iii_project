@@ -65,6 +65,7 @@
 
 .bk-draft-toolbar {
   display: flex;
+  flex-wrap: wrap; // 2026 修正：手機上工具列按鈕換行，不超出畫面
 
   div[role='button'] {
     margin: $spacing/2;
@@ -154,5 +155,63 @@
     &:focus{
       outline: transparent;
     }
+  }
+}
+// ===== 獨立故事編輯頁（2026 新增） =====
+.bk-editor-page {
+  width: 100%;
+  max-width: 960px;
+  margin: 32px auto 120px;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+.bk-editor-page-head {
+  margin-bottom: 16px;
+  h2 {
+    margin: 8px 0 0;
+    font-size: 26px;
+    font-weight: bold;
+  }
+}
+.bk-editor-page-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #555;
+  font-size: 14px;
+  &:hover {
+    color: $black;
+  }
+}
+.bk-editor-page-body {
+  background: $white;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 28px 32px;
+}
+.bk-editor-page-missing {
+  padding: 40px 0;
+  text-align: center;
+  color: #666;
+}
+@media (max-width: 640px) {
+  .bk-editor-page {
+    padding: 0 12px;
+    margin-top: 20px;
+  }
+  .bk-editor-page-head h2 {
+    font-size: 22px;
+  }
+  .bk-editor-page-body {
+    padding: 18px 14px;
+  }
+}
+
+// 會員中心故事清單：標題連到前台故事頁／草稿編輯頁
+.bk-story-title-link {
+  color: $black;
+  &:hover {
+    color: $black;
+    text-decoration: underline;
   }
 }

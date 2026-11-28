@@ -26,9 +26,10 @@ function avatarSrc(id) {
 }
 
 const STORY_LINKS = [
-  { key: 'upload', label: '寫故事', href: '/member/upload-stories' },
   { key: 'stories', label: '已發布故事', href: '/member/stories' },
   { key: 'drafts', label: '草稿', href: '/member/stories/drafts' },
+  // 2026：寫故事改在獨立的編輯頁（離開會員中心），不再是會員中心裡的一頁
+  { key: 'write', label: '寫新故事', href: '/story-editor/new', external: true },
 ]
 
 function MemberSidebar() {
@@ -50,7 +51,7 @@ function MemberSidebar() {
     { key: 'coupons', label: '優惠券', short: '優惠券', href: '/memberedit/memberCoupon', icon: <FiTag /> },
   ]
   // 目前頁面：路徑開頭最長相符的項目（基本資料需完全相符，否則所有 /memberedit/ 都會亮）
-  const all = [...links, ...STORY_LINKS.map(s => ({ ...s, match: s.href }))]
+  const all = [...links, ...STORY_LINKS.filter(s => !s.external).map(s => ({ ...s, match: s.href }))]
   const active = all
     .filter(l =>
       l.exact

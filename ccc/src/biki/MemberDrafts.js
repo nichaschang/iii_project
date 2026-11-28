@@ -85,8 +85,8 @@ function MemberDrafts(props){
                 <Col lg={9} className='bk-member-main-container'>
                 <div className='bk-story-top'>
                         <h3>我的草稿</h3>
-                        <Link to='/member/upload-stories'>
-                            <button>去寫故事</button>
+                        <Link to='/story-editor/new'>
+                            <button>寫新故事</button>
                         </Link>
                     </div>
                     <ul className='bk-story-list'>
@@ -94,14 +94,16 @@ function MemberDrafts(props){
                             return (
                             <li key={elm.drftId}>
                                 <div className='bk-story-li-content'>
-                                    <h5>{elm.drftTitle}</h5>
+                                    <h5>
+                                        <Link to={`/story-editor/draft/${elm.drftId}`} className='bk-story-title-link'>{elm.drftTitle || '（未命名草稿）'}</Link>
+                                    </h5>
                                     <div className='bk-txt-small'>{elm.time}</div>
                                     <div className='py-2'>{elm.contentStr}</div>
                                     <div className='bottom' style={{justifyContent: 'flex-end'}}>
                                         <div className='funcs'>
                                             <div role='button' onClick={()=>{ handleDelete(elm.drftId) }}>刪除</div>
                                             <div role='button'>
-                                                <Link to={`/member/stories/draft/${elm.drftId}`}>
+                                                <Link to={`/story-editor/draft/${elm.drftId}`}>
                                                     編輯
                                                 </Link>
                                             </div>
