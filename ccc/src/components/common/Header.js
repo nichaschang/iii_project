@@ -205,7 +205,8 @@ function Header(props) {
           </div>
         </Container>
       </div>
-      <div className='bk-nav-side'>
+      {/* 2026 修正：右側會員／購物車／收藏／登出 icon 收進一張卡片，捲動後才滑入，與頁面內容區隔 */}
+      <div className={`bk-nav-side${scrolled ? ' open' : ''}`}>
         {memberstate ? (
           <>
             <Link to="/memberedit">
@@ -233,8 +234,8 @@ function Header(props) {
               <div className="chin-three-position4 irene_member_logout">
                 <FiLogOut
                   style={{
-                    width: '24px',
-                    height: '24px',
+                    width: '22px',
+                    height: '22px',
                     color: 'black',
                   }}
                 />

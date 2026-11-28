@@ -126,7 +126,8 @@
   font-size: 20px;
 }
 .chin-myfavourite-shopping {
-  margin-top: 200px;
+  // 2026 修正：按鈕區緊接在商品描述下方，不再空出 200px
+  margin-top: 40px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -169,33 +170,50 @@
   justify-content: center;
   align-items: center;
 }
-.chin-favourite {
-  background: none;
-  border: none;
-  color: #050505;
-  margin-top: 30px;
-  width: 220px;
-  padding: 10px 0;
+// 2026 修正：收藏／比較／分享橫排在購物車按鈕上方
+.chin-item-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.chin-favourite {
+  background: #ffffff;
+  border: 1px solid #d6d6d6;
+  border-radius: 999px;
+  color: #050505;
+  padding: 8px 16px;
+  display: flex;
   align-items: center;
+  gap: 6px;
+  transition: border-color 0.2s;
+}
+.chin-favourite:hover {
+  border-color: #050505;
 }
 .chin-favourite svg {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
 }
 .chin-favourite span {
-  font-size: 18px;
+  font-size: 15px;
+  margin: 0;
 }
 .chin-productdescription-technicalspecifications {
-  height: 900px;
+  // 2026 修正：原本固定 900px，規格多的商品文字會超出白底、蓋到下方評論
+  min-height: 900px;
+  padding-bottom: 70px;
   background: #ffffff;
   margin-top: 130px;
   padding-top: 70px;
 }
 .chin-productdescription p {
   font-size: 18px;
-  width: 740px;
+  // 2026 修正：寬度不寫死，避免窄螢幕時超出
+  width: 100%;
+  max-width: 740px;
+  overflow-wrap: anywhere;
   text-align: left;
   margin: 80px auto;
 }
@@ -799,5 +817,35 @@
     width: 20px;
     height: 20px;
     opacity: 1;
+  }
+}
+
+// 2026 修正：技術規格改為名稱／數值同列的清單
+.chin-spec-list {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+.chin-spec-row {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid #ececec;
+}
+.chin-spec-row dt {
+  font-size: 16px;
+  font-weight: bold;
+}
+.chin-spec-row dd {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 576px) {
+  .chin-spec-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
   }
 }

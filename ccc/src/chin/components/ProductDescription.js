@@ -20,7 +20,7 @@ import { ItemscompareNo } from '../actions/itemsActions'
 import { COMPARE_PATH } from '../utils/chinUtils'
 
 
-import { FiHeart ,FiShoppingBag} from 'react-icons/fi'
+import { FiHeart ,FiShoppingBag, FiColumns, FiShare2} from 'react-icons/fi'
 import Swal from 'sweetalert2'
 function ProductDescription(props){
 
@@ -128,6 +128,31 @@ const checkAlertType=showTpye=>{
           {props.data[0] ? props.data[0].itemDescription : ''}
         </p>
         <div className="chin-myfavourite-shopping">
+          {/* 2026 修正：收藏／比較／分享改為橫排，放在購物車按鈕上方 */}
+          <div className="chin-item-actions">
+            <button className="chin-favourite"
+            onClick={()=>{
+              if(mb_id){
+                props.mbLike ? props.delMbLikeData(mb_id,props.data[0]) : props.addMbLikeData(mb_id,props.data[0])
+              let info=!props.mbLike?"加入我的最愛":"已取消我的最愛"
+              checkAlertType(info)
+              }else{
+                alert('請先登入')
+              }}}>
+              <FiHeart className={props.mbLike?'Mao-like-red':''}/>
+              <span>{!props.mbLike?"加入我的最愛":"我的最愛"}</span>
+            </button>
+            {comparePath ? (
+            <button className="chin-favourite" onClick={addCompare}>
+              <FiColumns/>
+              <span>{inCompare ? '前往比較' : '加入比較'}</span>
+            </button>
+            ) : ''}
+            <button className="chin-favourite" onClick={share}>
+              <FiShare2/>
+              <span>分享</span>
+            </button>
+          </div>
           <div className="chin-myfavourite">
             <div className="chin-shopping">
               <button  onClick={()=>{
@@ -140,28 +165,6 @@ const checkAlertType=showTpye=>{
                             }}>立即購買</Link>
             </div>
           </div>
-          <button className="chin-favourite"  
-          onClick={()=>{
-            if(mb_id){
-              props.mbLike ? props.delMbLikeData(mb_id,props.data[0]) : props.addMbLikeData(mb_id,props.data[0])
-            // props.Handle_AddMyFavorite(!props.mbLike,props.data, props.MyFavorite)
-            // setForMyfavor(!forMyfavor)
-            let info=!props.mbLike?"加入我的最愛":"已取消我的最愛"
-            checkAlertType(info)
-            }else{
-              alert('請先登入')
-            }}}>
-            <FiHeart className={props.mbLike?'Mao-like-red':''}/>
-            <span>{!props.mbLike?"加入我的最愛":"我的最愛"}</span>
-          </button>
-          {comparePath ? (
-          <button className="chin-favourite" onClick={addCompare}>
-            <span>{inCompare ? '前往比較' : '加入比較'}</span>
-          </button>
-          ) : ''}
-          <button className="chin-favourite" onClick={share}>
-            <span>分享</span>
-          </button>
         </div>
       </div>
     )
