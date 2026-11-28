@@ -1,32 +1,6 @@
 // 2026 修正：商品模組共用工具（價格數字化、篩選、瀏覽紀錄、各分類規格欄位）
 
-// 2026 修正：itemPrice 在資料庫是字串（例如 "$25,495"），比較與排序前先轉成數字
-export const parsePrice = v => {
-  const n = Number(String(v === undefined || v === null ? '' : v).replace(/[^\d.]/g, ''))
-  return Number.isNaN(n) ? 0 : n
-}
-
-// 2026 修正：價格輸入框的值轉成數字，空白回傳 null（代表不限）
-const parseLimit = v => {
-  if (v === undefined || v === null || String(v).trim() === '') return null
-  const n = Number(String(v).replace(/[^\d.]/g, ''))
-  return Number.isNaN(n) ? null : n
-}
-
-// 2026 修正：品牌與價格篩選以 AND 合併；min/max 任一空白即不限，min > max 時自動對調
-export const filterItems = (data, brands, priceMin, priceMax) => {
-  let min = parseLimit(priceMin && priceMin.itemPrice)
-  let max = parseLimit(priceMax && priceMax.itemPrice2)
-  if (min !== null && max !== null && min > max) [min, max] = [max, min]
-  const brandList = (brands || []).filter(Boolean)
-  return data.filter(v => {
-    if (brandList.length && brandList.indexOf(v.name) === -1) return false
-    const p = parsePrice(v.itemPrice)
-    if (min !== null && p < min) return false
-    if (max !== null && p > max) return false
-    return true
-  })
-}
+// 2026 商品 API 重構：價格轉數字、品牌／價格篩選已改由伺服器處理（items.price 欄位），前端版本移除
 
 // 2026 修正：瀏覽紀錄寫在 localStorage 'hisitem'（RelatedHistory 與首頁廣告分群都讀這個 key）
 const HISTORY_KEY = 'hisitem'

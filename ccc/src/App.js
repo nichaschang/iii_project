@@ -28,14 +28,12 @@ import MemberStoryReplies from './biki/MemberStoryReplies'
 import Search from './biki/Search'
 
 //import chin
-import Headset from './chin/Headset'
-import Watch from './chin/Watch'
 import Commidty from './chin/Commidty'
+// 2026 商品 API 重構：四個分類共用同一個分類頁
+import CategoryPage from './chin/CategoryPage'
 import ComparepagesWatch from './chin/ComparepagesWatch/ComparepagesWatch'
 import ComparepagesHeadset from './chin/ComparepagesHeadset/ComparepagesHeadset'
 import ComparepagesActioncamera from './chin/ComparepagesActioncamera/ComparepagesActioncamera'
-import Actioncamera from './chin/Actioncamera'
-import Surrounding from './chin/Surrounding'
 //import mao
 import ShopCartList from './mao/ShopCartList'
 import ShopCartLike from './mao/ShopCartLike'
@@ -82,16 +80,16 @@ function App() {
           <Switch>
             {/*----------------------chin---------------------*/}
             <Route path="/headset">
-              <Headset />
+              <CategoryPage key="headset" slug="headset" />
             </Route>
             <Route path="/watch">
-              <Watch />
+              <CategoryPage key="watch" slug="watch" />
             </Route>
             <Route path="/actioncamera">
-              <Actioncamera />
+              <CategoryPage key="actioncamera" slug="actioncamera" />
             </Route>
             <Route path="/surrounding">
-              <Surrounding />
+              <CategoryPage key="surrounding" slug="surrounding" />
             </Route>
             <Route path="/commidty/:itemId?">
               <Commidty />

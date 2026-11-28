@@ -1,22 +1,9 @@
 //---------------------------------------------------------------------------chin商品列表 ---------------------------------------
-import { parsePrice } from '../utils/chinUtils' // 2026 修正：價格轉數字
 //回傳showItems
 export const showItems = val => {
   return { type: 'SHOW_ITEMS', value: val }
 }
-//跟node要資料
-export const formServerItemsData = val => {
-  return async dispatch => {
-    const request = new Request(`http://localhost:5500/items/${val}`, {
-      method: 'GET',
-      credentials: 'include',
-    })
-    const res = await fetch(request)
-    const data = await res.json()
-
-    dispatch(showItems(data))
-  }
-}
+// 2026 商品 API 重構：分類商品改由 CategoryPage 呼叫 GET /api/products（原 formServerItemsData 已移除）
 //  I AM YOUR FATHER
 export const showRANDItemId = val => {
   return { type: 'SHOW_RAND_ITEMID', value: val }
@@ -68,38 +55,7 @@ export const multiple_imagesItemId = val => {
     dispatch(showMultipleItemId(data))
   }
 }
-//-------------商品排序-------------//
-// 2026 修正：itemPrice/itemQty 是字串，改成數字比較；先複製陣列再排序，不直接改 store 裡的陣列
-export const PriceHightToLow = val => {
-  return dispatch => {
-    dispatch(showItems([...val].sort((a, b) => parsePrice(b.itemPrice) - parsePrice(a.itemPrice))))
-  }
-}
-
-export const PriceLowToHight = val => {
-  return dispatch => {
-    dispatch(showItems([...val].sort((a, b) => parsePrice(a.itemPrice) - parsePrice(b.itemPrice))))
-  }
-}
-
-// 2026 修正：items 表沒有 created_at，「最新商品」改用 itemId 由大到小
-export const NewTimeSort = val => {
-  return dispatch => {
-    dispatch(showItems([...val].sort((a, b) => b.itemId - a.itemId)))
-  }
-}
-//itemQty商品數量
-export const HotItemsSort = val => {
-  return dispatch => {
-    // 2026 修正：數字比較（原本字串比較 "965" > "1000"）
-    dispatch(showItems([...val].sort((a, b) => Number(a.itemQty) - Number(b.itemQty))))
-  }
-}
-export const AllItemsSort = val => {
-  return dispatch => {
-    dispatch(showItems([...val].sort((a, b) => a.itemId - b.itemId)))
-  }
-}
+// 2026 商品 API 重構：排序改由伺服器處理（GET /api/products?sort=），原本前端排序的 action 已移除
 
 //list品牌
 

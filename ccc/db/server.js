@@ -68,6 +68,9 @@ app.use('/home', require(__dirname + '/home'))
 //backend
 app.use('/backend', require(__dirname + '/backend'))
 
+// 2026 商品 API 重構：新版 REST 路由（/api/categories、/api/products）
+app.use('/api', require(__dirname + '/products'))
+
 app.use('/public', express.static('./public'))
 
 //test

@@ -1,17 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 
-// 2026 修正：分類頁商品一次全部列出（最多 70 多件）太長，改成分頁
-export function usePagination(list, perPage, resetDeps) {
-  const [page, setPage] = useState(1)
-  const totalPages = Math.max(1, Math.ceil(list.length / perPage))
-  // 篩選、排序或換分類時回到第一頁
-  useEffect(() => {
-    setPage(1)
-  }, resetDeps) // eslint-disable-line react-hooks/exhaustive-deps
-  const current = Math.min(page, totalPages)
-  const pageItems = list.slice((current - 1) * perPage, current * perPage)
-  return { page: current, setPage, totalPages, pageItems, total: list.length, perPage }
-}
+// 2026 修正：分類頁商品分頁（2026 商品 API 重構後由伺服器分頁，這裡只負責顯示頁碼）
 
 // 頁碼太多時中間用 … 省略
 function pageNumbers(current, total) {

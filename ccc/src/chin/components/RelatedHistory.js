@@ -18,6 +18,7 @@ import {fromServerMbLikeData,addMbLikeData,delMbLikeData} from '../../stacey/act
 // 2026 修正：卡片上的愛心／購物袋接上既有的收藏與購物車 action；瀏覽紀錄改用共用工具
 import {AddCartNewItem_sendcal} from '../../mao/actions/ShopCartAction'
 import {recordHistory,clearHistory} from '../utils/chinUtils'
+import { fetchProducts } from '../../api/products' // 2026 商品 API 重構
 import Swal from 'sweetalert2'
 
 function RelatedHistory(props){
@@ -28,6 +29,7 @@ const itemsCategoryId = useSelector(state => state.getitemCategoryId)
 const dispatch = useDispatch()
 const dataname = props.data[0]?props.data[0].name:''
 let dataitemCategoryId = props.data[0]?props.data[0].itemCategoryId:''
+const currentId = props.data[0]?props.data[0].itemId:''
 
 const itemClassName = classNames('chin-historicalrecord', {
   active:hisrelitem 
@@ -122,30 +124,28 @@ async function getItemToLocalStorage() {
   const showItemshis = val => {
     return { type: 'SHOW_ITEMSHIS', value: val }
   }
+  // 2026 商品 API 重構：同品牌商品改用 GET /api/products?brand=（排除目前這件）
   async function formServerItemshis(val) {
- 
-    // 2026 修正：品牌名稱可能含空白、/ 等字元，放進網址前先編碼
-    const request = new Request(`http://localhost:5500/items/itemhis/${encodeURIComponent(val)}`, {
-      method: 'GET',
-      credentials: 'include',
-    })
-    const res = await fetch(request)
-    const data = await res.json()
-    dispatch(showItemshis(data))
+    if(!val) return // 商品還沒載入時不查（避免查回全部商品）
+    try {
+      const res = await fetchProducts({ brand: val, exclude: currentId, pageSize: 24 })
+      dispatch(showItemshis(res.data))
+    } catch (e) {
+      dispatch(showItemshis([]))
+    }
   }
   const showitemCategoryId = val => {
     return { type: 'SHOW_ITEMSCATEGORY', value: val }
   }
+  // 2026 商品 API 重構：同分類商品改用 GET /api/products?category=（排除目前這件）
   async function formServeritemCategoryId(val) {
-
-    // 2026 修正：分類名稱含 /（耳機/喇叭），先編碼
-    const request = new Request(`http://localhost:5500/items/itemCategoryId/${encodeURIComponent(val)}`, {
-      method: 'GET',
-      credentials: 'include',
-    })
-    const res = await fetch(request)
-    const data = await res.json()
-    dispatch(showitemCategoryId(data))
+    if(!val) return
+    try {
+      const res = await fetchProducts({ category: val, exclude: currentId, pageSize: 24 })
+      dispatch(showitemCategoryId(res.data))
+    } catch (e) {
+      dispatch(showitemCategoryId([]))
+    }
   }
   useEffect(() => {
     formServeritemCategoryId(dataitemCategoryId)

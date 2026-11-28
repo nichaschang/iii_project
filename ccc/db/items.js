@@ -12,34 +12,7 @@ router.get('/allitems', (req, res)=>{
     })
 })
 
-router.get('/watch', (req, res)=>{
-    let sql='SELECT * FROM `items` WHERE `itemCategoryId`="穿戴式裝置"'
-    db.queryAsync(sql)
-    .then(r=>{
-        return res.json(r)
-    })
-})
-router.get('/headset', (req, res)=>{
-    let sql='SELECT * FROM `items` WHERE `itemCategoryId`="耳機/喇叭"'
-    db.queryAsync(sql)
-    .then(r=>{
-        return res.json(r)
-    })
-})
-router.get('/actioncamera', (req, res)=>{
-    let sql='SELECT * FROM `items` WHERE `itemCategoryId`="運動攝影機"'
-    db.queryAsync(sql)
-    .then(r=>{
-        return res.json(r)
-    })
-})
-router.get('/surrounding', (req, res)=>{
-    let sql='SELECT * FROM `items` WHERE `itemCategoryId`="周邊"'
-    db.queryAsync(sql)
-    .then(r=>{
-        return res.json(r)
-    })
-})
+// 2026 商品 API 重構：/watch、/headset、/actioncamera、/surrounding 已由 GET /api/products?category= 取代（見 products.js）
 router.get('/commidty/:itemId?',(req,res)=>{
     // res.json(req.params);
     // 2026 修正：itemId 必須是正整數，否則直接回 404 與空陣列（前端顯示「找不到商品」）
@@ -66,25 +39,7 @@ router.get('/multiple_images/:itemId?',(req,res)=>{
         return res.json(r)
     })
  })
-router.get('/itemhis/:name?',(req,res)=>{
-    let sql='SELECT * FROM `items` WHERE `name` = ?'
-    db.queryAsync(sql,[req.params.name])
-    .then(r=>{
-        return res.json(r)
-    })
-})
-router.get('/itemCategoryId/:itemCategoryId?/:headphone?',(req,res)=>{
-    let sql='SELECT * FROM `items` WHERE `itemCategoryId` = ?'
-    let newParms = req.params.itemCategoryId
-    if(req.params.headphone !== undefined){
-        newParms = newParms +  '/' + req.params.headphone
-    }
-    console.log('req.params',req.params)
-    db.queryAsync(sql,[newParms])
-    .then(r=>{
-        return res.json(r)
-    })
-})
+// 2026 商品 API 重構：/itemhis（同品牌）與 /itemCategoryId（同分類）已由 GET /api/products?brand= / ?category= 取代
 router.get('/users/:itemId?',(req,res)=>{
     // 2026 修正：新評論排前面；DB 錯誤時回空陣列，不讓請求卡住
     let sql='SELECT * FROM `useritem` WHERE `productId` = ? ORDER BY `created_at` DESC, `commentId` DESC'

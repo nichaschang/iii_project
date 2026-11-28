@@ -35,6 +35,27 @@ docker compose up -d --build
 - 前後端程式碼都掛載進容器：前端存檔會熱重載；改後端後執行 `docker compose restart api`。
 - 清空資料庫重新匯入：`docker compose down -v` 後再 `up`。
 
+## 商品 API（2026 重構）
+
+商品分類列表改由一條 REST API 提供，篩選、排序、分頁都在資料庫完成：
+
+| 方法 | 路徑 | 說明 |
+|---|---|---|
+| GET | `/api/categories` | 分類清單（slug、中文名稱、英文標題、是否可比較、商品數） |
+| GET | `/api/products` | 商品列表，參數見下 |
+
+`/api/products` 參數：`category`（`watch`／`headset`／`actioncamera`／`surrounding`，也接受分類 id 或中文名稱）、`brand`（可重複）、`minPrice`、`maxPrice`、`sort`（`default`／`newest`／`price_asc`／`price_desc`／`hot`）、`page`、`pageSize`（最多 48）、`exclude`（排除某個商品）。
+
+回應格式：`{ data: [...], meta: { total, page, pageSize, totalPages, category, brands, priceRange } }`；錯誤為 `{ error: { code, message } }`。
+
+資料庫由 `docker/db-init/02-products-schema.sql` 新增 `categories` 表，以及 `items.categoryId`、`items.price` 兩個由 MySQL 自動計算的欄位（舊欄位 `itemCategoryId`、`itemPrice` 保留不動）。已經建立過的資料庫可手動執行一次：
+
+```bash
+docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < docker/db-init/02-products-schema.sql
+```
+
+前端四個分類頁共用 `ccc/src/chin/CategoryPage.js`，透過 `ccc/src/api/client.js` 呼叫 API（伺服器位址可用 `REACT_APP_API_URL` 設定）。
+
 ## 測試帳號
 
 - 初始資料的會員 1～36 號密碼以 SHA1 儲存，登入時輸入明碼即可，例如帳號 `test`、密碼 `test`。

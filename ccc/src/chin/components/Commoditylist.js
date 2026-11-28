@@ -32,13 +32,17 @@ const PriceClassName= classNames('chin-totalprice',{active:price})
   },[])
 
   
-  let nameList = []
-  for (let i = 0; i < props.data.length; i++) {
-    if (nameList.indexOf(props.data[i].name) === -1) {
-      nameList.push(props.data[i].name)
+  // 2026 商品 API 重構：列表改成伺服器分頁後，畫面上只有這一頁的商品，
+  // 品牌清單改用伺服器回傳的「該分類全部品牌」（props.brands）
+  let nameList = props.brands ? [...props.brands] : []
+  if (!props.brands) {
+    for (let i = 0; i < props.data.length; i++) {
+      if (nameList.indexOf(props.data[i].name) === -1) {
+        nameList.push(props.data[i].name)
+      }
     }
+    nameList.sort()
   }
-  nameList.sort()
 
   const Itemprice = function (e){
     props.ListItemPrice({itemPrice:e.target.value})
