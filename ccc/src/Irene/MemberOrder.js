@@ -18,7 +18,7 @@ import Swal from 'sweetalert2'
 import { connect } from 'react-redux'
 //action
 import { bindActionCreators } from 'redux'
-import { getServerMemberOrder } from './actions/memberAction'
+import { getServerMemberOrder, askRelogin } from './actions/memberAction'
 
 // 2026 修正：訂單時間字串（YYYY-MM-DD HH:mm:ss）轉成 Date，方便做日期篩選
 const toDate = str => new Date(String(str || '').replace(' ', 'T'))
@@ -58,6 +58,10 @@ function MemberOrder(props) {
     })
       .then(r => r.json())
       .then(data => {
+        if (data && data.code === 'UNAUTHENTICATED') {
+          setDetailId(null)
+          return askRelogin('重新登入後就能查看訂單明細')
+        }
         if (data && data.success) setDetail(data.order)
         else setDetailError((data && data.message) || '查詢訂單失敗')
       })

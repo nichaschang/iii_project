@@ -18,6 +18,31 @@ export const getLoggedInMember = () => {
   return null
 }
 
+// 2026 修正：伺服器回 401（登入已過期）時，明確請會員重新登入：
+// 只有一顆「重新登入」按鈕，清掉瀏覽器裡的登入資料後帶到登入頁；登入成功後回到原本的頁面
+const AFTER_LOGIN_KEY = 'afterLogin'
+export const askRelogin = async (text = '為了保護你的資料，請重新登入後再繼續') => {
+  await Swal.fire({
+    icon: 'warning',
+    title: '登入已過期，請重新登入',
+    text,
+    confirmButtonText: '重新登入',
+    allowOutsideClick: false,
+    allowEscapeKey: false,
+  })
+  sessionStorage.setItem(AFTER_LOGIN_KEY, window.location.pathname)
+  localStorage.removeItem('userdata')
+  localStorage.removeItem('userId')
+  localStorage.removeItem('cartOwner')
+  window.location = '/memberlogin'
+}
+// 登入成功後要去的頁面：有記下過期前的頁面就回去，否則到會員資料頁
+const takeAfterLogin = fallback => {
+  const path = sessionStorage.getItem(AFTER_LOGIN_KEY)
+  sessionStorage.removeItem(AFTER_LOGIN_KEY)
+  return path && path.startsWith('/') && !path.startsWith('//') && path !== '/memberlogin' ? path : fallback
+}
+
 export const userRegister = userData => ({
   type: 'USER_REGISTER',
   data: userData,
@@ -110,7 +135,7 @@ export const userLoginAsync = (userData, callback) => {
     localStorage.setItem('userdata', JSON.stringify({ username: data.member.Account }))
     localStorage.setItem('userId', data.member.ID)
     // 2026 Docker 正式版：改用相對路徑
-    window.location = `/memberedit/${data.member.Account}`
+    window.location = takeAfterLogin(`/memberedit/${data.member.Account}`)
   }
 }
 
@@ -213,8 +238,8 @@ export const getServerMemberOrder = () => {
       })
       const data = await res.json().catch(() => null)
       if (res.status === 401) {
-        Swal.fire({ icon: 'warning', title: '登入已過期', text: '請重新登入後再查看訂單' })
-        return dispatch(getMemberOrder([]))
+        dispatch(getMemberOrder([]))
+        return askRelogin('重新登入後就能查看交易紀錄')
       }
       dispatch(getMemberOrder(Array.isArray(data) ? data : []))
     } catch (e) {
