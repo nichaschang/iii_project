@@ -1,0 +1,70 @@
+# tripleC 3C 電商平台（資策會團體專題，2020）
+
+穿戴式裝置、耳機／喇叭、運動攝影機與周邊的電商網站，含會員、商品比較、購物車結帳、優惠券、故事社群與後台 API。
+2026 年重新整理：升級建置環境（Node 20／MySQL 8／Docker Compose），並逐模組修正錯誤。
+
+## 技術架構
+
+| 層 | 技術 | 位置 |
+|---|---|---|
+| 前端 | React 16、Redux（thunk）、React Router、react-bootstrap、Sass | `ccc/src`，port 3000 |
+| 後端 | Express、mysql2（連線池）、multer、express-session | `ccc/db`，入口 `server.js`，port 5500 |
+| 資料庫 | MySQL 8.0（Docker），初始資料 `ccc/db/報告版.sql` | port 3306 |
+
+```
+瀏覽器 ──► web（CRA 開發伺服器 :3000）
+   │
+   └─ fetch ─► api（Express :5500）──► db（MySQL 8 :3306）
+```
+
+## 用 Docker 啟動
+
+需要 Docker（Docker Desktop 或 OrbStack）。
+
+```bash
+cp .env.example .env   # 填入資料庫密碼
+```
+
+```bash
+docker compose up -d --build
+```
+
+- 網站：http://localhost:3000
+- API：http://localhost:5500
+- 第一次啟動時 db 會自動匯入初始資料（把 2020 年 MariaDB 的語法轉成 MySQL 8 可用）。
+- 前後端程式碼都掛載進容器：前端存檔會熱重載；改後端後執行 `docker compose restart api`。
+- 清空資料庫重新匯入：`docker compose down -v` 後再 `up`。
+
+## 測試帳號
+
+- 初始資料的會員 1～36 號密碼以 SHA1 儲存，登入時輸入明碼即可，例如帳號 `test`、密碼 `test`。
+- 也可以在網站上自行註冊新會員。
+
+## 模組分工
+
+| 成員 | 負責模組 | 主要檔案 |
+|---|---|---|
+| mao | 購物車、結帳、訂單、推薦商品 | `src/mao`、`db/shopCart.js`、`db/checkout.js` |
+| Irene | 會員註冊登入、會員中心、交易紀錄 | `src/Irene`、`db/member.js` |
+| chin | 商品列表、篩選排序、商品頁、比較 | `src/chin`、`db/items.js` |
+| stacey | 優惠券、廣告、收藏 | `src/stacey`、`db/getCoupon.js` |
+| biki | 首頁、故事社群、搜尋 | `src/biki`、`db/stories.js`、`db/home.js` |
+| — | 後台 API（後台前端為另一專案） | `db/backend.js` |
+
+## 2026 修正摘要
+
+每處修改都標有 `// 2026 修正：` 註解，可用 `grep -rn "2026 修正" ccc/src ccc/db` 找到。
+
+- **購物車與結帳**：購物車存在瀏覽器、重整不消失；結帳改由伺服器在交易中重算金額、扣庫存、核銷優惠券並產生訂單編號。
+- **會員**：註冊重複帳號有提示；伺服器端驗證登入、停用帳號不能登入；未登入進會員中心導向登入頁；資料編輯有驗證；交易紀錄一張訂單一列並可看明細。
+- **商品**：價格篩選與排序改用數字；首頁精選商品改讀資料庫；規格與評分依實際資料；比較清單不重複；找不到商品顯示 404。
+- **優惠券**：領券由伺服器檢查期間、張數與重複領取；會員優惠券分成可使用／已使用／已過期。
+- **故事社群**：發表與刪除使用交易；按讚不重複；未登入時回 401；搜尋改用參數化查詢。
+- **後台 API**：所有資料庫錯誤都會回應、不再卡住；上傳改用 uuid 檔名；假訂單產生器預設停用。
+
+## 已知限制
+
+- 會員身分由前端傳 `userId`／`mb_id` 給後端，沒有 session 或 token 驗證，可以被偽造。
+- 後台 API 沒有登入驗證（可設定 `BACKEND_ADMIN_TOKEN` 開啟簡易 token 檢查），`/backend/db/:table` 可讀取任意資料表。
+- 收藏與按讚在極端同時送出時仍可能重複，徹底解決需要在資料表加唯一索引。
+- 初始資料的廣告方案日期都在 2020 年。
