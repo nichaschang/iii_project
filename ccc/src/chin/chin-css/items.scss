@@ -7,7 +7,8 @@ a:hover {
 .chin-main {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  // 2026 修正：overflow: hidden 會讓篩選區的 sticky 失效，改用 clip（一樣裁切橫向溢出）
+  overflow-x: clip;
 }
 .chin-section {
   display: flex;
@@ -54,6 +55,12 @@ input[type="checkbox"] {
 .chin-commoditylist {
   margin-right: 17px;
   width: 300px;
+  // 2026 修正：篩選區捲動時固定在畫面上（上方留給黑色導覽列）
+  position: sticky;
+  top: 120px;
+  align-self: flex-start;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
 }
 .chin-slide {
   height: 0;
@@ -216,7 +223,7 @@ input[type="checkbox"] {
   color: white;
   width: 140px;
   height: 40px;
-  margin: 5px 20px 0 0;
+  margin: 5px 12px 0 0; // 2026 修正：靠近排序方式
   padding: 0;
   display: flex;
   justify-content: space-around;
@@ -227,7 +234,8 @@ input[type="checkbox"] {
 }
 .chin-sort-featuredproducts {
   position: relative;
-  width: 200px;
+  // 2026 修正：原本固定 200px 寬、標籤貼右邊，和「比較商品」中間空一大段；改成依內容寬度
+  width: auto;
   margin: 5px 10px 0 0;
 }
 .chin-sort-featuredproducts.active {
@@ -241,8 +249,8 @@ input[type="checkbox"] {
   }
 }
 .chin-sort {
-  position: absolute;
-  right: 0;
+  position: relative; // 2026 修正：放回版面流，外框寬度跟著標籤
+  padding: 0 12px;
   background: #ddd;
   border: none;
   color: $black;
@@ -271,6 +279,9 @@ input[type="checkbox"] {
   visibility: hidden;
   z-index: 3;
   box-shadow: 0 0 8px #a0a0a0;
+  right: 0; // 2026 修正：下拉選單對齊排序鈕右緣
+  padding: 0;
+  margin: 0;
 }
 .chin-featuredproducts li {
   display: flex;
@@ -283,7 +294,7 @@ input[type="checkbox"] {
   height: 40px;
 }
 .chin-featuredproducts li:nth-child(1) {
-  margin-top: 45px;
+  margin-top: 0; // 2026 修正：排序鈕已在版面流中，下拉選單不必再往下推 45px
 }
 .chin-featuredproducts li:hover {
   background: rgb(211, 211, 211);
@@ -705,4 +716,75 @@ input[type="checkbox"] {
     opacity: 1;
     transition: 0.3s;
   }
+}
+
+// 2026 修正：篩選區標題列（含重設篩選）
+.chin-filter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 0 12px;
+  margin-bottom: 8px;
+  border-bottom: 2px solid $black;
+  span {
+    font-size: 18px;
+    font-weight: $font-bold;
+    color: $black;
+  }
+  .chin-reset-filter {
+    margin: 0;
+    padding: 4px 12px;
+    font-size: 14px;
+    color: $black;
+    background: #ffffff;
+    border: 1px solid $black;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+}
+// 2026 修正：商品分頁
+.chin-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 10px 15px 40px;
+}
+.chin-pagination-info {
+  font-size: 14px;
+  color: #6b6b6b;
+}
+.chin-pagination-pages {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  button {
+    min-width: 38px;
+    height: 38px;
+    padding: 0 10px;
+    font-size: 15px;
+    color: $black;
+    background: #ffffff;
+    border: 1px solid #cfcfcf;
+    cursor: pointer;
+    &:hover:not(:disabled) {
+      border-color: $black;
+    }
+    &.active {
+      color: #ffffff;
+      background: $black;
+      border-color: $black;
+    }
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+}
+.chin-pagination-gap {
+  padding: 0 4px;
+  color: #6b6b6b;
+}
+// 2026 修正：商品列表下方的「…」圓形按鈕沒有任何功能，改用分頁後隱藏
+.chin-commodity-title > .circle {
+  display: none;
 }

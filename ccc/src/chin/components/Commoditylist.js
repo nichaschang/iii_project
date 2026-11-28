@@ -55,6 +55,11 @@ const PriceClassName= classNames('chin-totalprice',{active:price})
   }
   return (
     <ul className="chin-commoditylist">
+    {/* 2026 修正：「重設篩選」移到篩選區最上方的標題列，捲動時整個篩選區固定在畫面上 */}
+    <li className="chin-filter-head">
+      <span>篩選條件</span>
+      <button type="button" className="chin-reset-filter" onClick={resetFilter}>重設篩選</button>
+    </li>
     <li className={PriceClassName} >
                 {/* 2026 修正：開合價格面板不再偷偷清掉價格條件（改用下方「重設篩選」） */}
                 <div className="chin-price" onClick={()=>{setPrice(!price)
@@ -76,7 +81,6 @@ const PriceClassName= classNames('chin-totalprice',{active:price})
       <Brand list={nameList} />
       {/* 2026 修正：「功能」篩選沒有後端資料，隱藏 */}
       {/* <Features /> */}
-      <li><button type="button" className="chin-reset-filter" onClick={resetFilter}>重設篩選</button></li>
     </ul>
   )
 }

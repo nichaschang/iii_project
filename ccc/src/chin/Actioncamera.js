@@ -21,6 +21,7 @@ import { bindActionCreators } from 'redux'
 import { formServerItemsData, ResetListItemName,ResetListItemNameCom,ItemscompareNo } from './actions/itemsActions'
 import {fromServerMbLikeData} from '../stacey/actions/couponAction'
 import { filterItems } from './utils/chinUtils' // 2026 修正：共用篩選
+import Pagination, { usePagination } from './components/Pagination' // 2026 修正：商品分頁
 
 
 function Actioncamera(props) {
@@ -46,8 +47,10 @@ function Actioncamera(props) {
 
   // 2026 修正：品牌與價格篩選改為同時套用（AND），價格用數字比較；比較模式也套用同樣的篩選
   const filteredData = filterItems(props.data, props.actioncamera, props.ItemPrice, props.ItemPrice2)
+  // 2026 修正：每頁 12 件；篩選、排序改變時回到第一頁
+  const pager = usePagination(filteredData, 12, [props.data, props.actioncamera, props.ItemPrice, props.ItemPrice2])
 
-  const itemlist = filteredData.map((val, ind) => {
+  const itemlist = pager.pageItems.map((val, ind) => {
     //判斷是否我的最愛
     let mbLike = false
     if(props.mbLikeData.findIndex((v)=>v.itemId === val.itemId) > -1 ){
@@ -56,7 +59,7 @@ function Actioncamera(props) {
     return <Commoditycomponents key={val.itemId} data={val} arrIndex={ind} mbLike={mbLike}/>
   })
 
-  const commodityItems = filteredData.map((val, ind) => {
+  const commodityItems = pager.pageItems.map((val, ind) => {
     return <Commoditycomponents2 key={val.itemId} data={val} arrIndex={ind} delitems={delitems} sendx={v=>{setDelitems(v)}}/>
   })
 
@@ -87,6 +90,7 @@ function Actioncamera(props) {
                 ? itemlist
                 : allitemlist} */}
             </div>
+            <Pagination pager={pager} scrollTargetSelector=".chin-commodity-title" />
             {commodity ? (
               <div className="chin-article">
                 <div className="chin-itemcompares">
