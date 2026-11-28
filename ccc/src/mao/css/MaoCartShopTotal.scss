@@ -3,7 +3,12 @@
 .Mao-total-box {
   transition: 0s;
   opacity: 1;
-  height: 1120px;
+  // 2026 修正：原本固定 1120px 高；改成依內容高度，捲動時固定在畫面上（取代原本疊在導覽列上的頂端金額列）
+  position: sticky;
+  top: 120px;
+  align-self: flex-start;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
   width: 300px;
   padding: 5px 10px;
   margin: 0px 10px;
@@ -513,3 +518,13 @@
 //     width:576px;
 //   }
 // }
+
+// 2026 修正：金額框顯示目前選用的折價券
+.Mao-total-coupon-chosen {
+  margin: 4px 0 8px;
+  padding: 6px 8px;
+  font-size: 13px;
+  color: #0b7a71;
+  background: #e8f8f6;
+  border-radius: 4px;
+}

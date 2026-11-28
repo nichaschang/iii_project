@@ -16,6 +16,11 @@ import $ from 'jquery'
 import { FaTicketAlt } from 'react-icons/fa'
 import { TiDeleteOutline } from 'react-icons/ti'
 import {MaoCouponType} from '../MaoCouponType'
+
+// 2026 修正：金額統一加千分位（原本小計、總金額顯示 23400，商品卻是 $23,400）
+const money = n => '$' + (Math.round(Number(n) || 0)).toLocaleString('en-US')
+// 2026 修正：選好的折價券記在瀏覽器，購物車頁與結帳頁共用，換頁不會不見
+const SELECTED_COUPON_KEY = 'selectedCouponId'
 function MaoCartShopTotal(props) {
 
   const [shipping, setShipping] = useState(100)
@@ -49,26 +54,7 @@ function MaoCartShopTotal(props) {
   useEffect(() => {
     CalTotal()
     props.getShopCart()
-    $(document).on('scroll', () => {
-      let test = $(document).scrollTop()
-      if (test > 120) {
-        
-        $('.Mao-total-box-fixed').css({
-          opacity: 1,
-          height: '145px',
-          zIndex: 999,
-        })
-        $('.Mao-sort-ul').css({
-          opacity: 1
-        })
-      } else {
-        $('.Mao-total-box-fixed').css({ opacity: 0, height: 0, zIndex: -1 })
-        $('.Mao-sort-ul').css({
-          opacity: 0
-        })
-      }
-    })
-
+    // 2026 修正：移除捲動時出現在畫面頂端的固定金額列（會疊在導覽列上，且與右側金額框重複）；右側金額框改為捲動時固定在畫面上
     $('.Mao-total-box')
       .on('mouseenter', () => {
         $('.Mao-total-box').css({ boxShadow: '0px 10px 12px #999' })
@@ -84,7 +70,6 @@ function MaoCartShopTotal(props) {
      
   }, [])
 
-  console.log('99999',props.cartCouponData)
 
   useEffect(() => {
     CalTotal()
@@ -223,6 +208,7 @@ const totalSort=(
       setDiscount(0)
       // 2026 修正：把選到的券號交給結帳頁，送出時由後端重算與核銷
       props.onSelectCoupon && props.onSelectCoupon(v.cpiId)
+      localStorage.setItem(SELECTED_COUPON_KEY, String(v.cpiId))
       filterCoupon(i)
       setChooseState(i+1)
       }} className={`Mao-coupon-text ${chooseState==i+1? 'Mao-coupon-active':''}`}>{v.slogan}</div>
@@ -406,6 +392,22 @@ useEffect(()=>{
 
 },[])
 
+// 2026 修正：載入折價券或購物車數量改變時，套用記住的折價券並重新計算折扣
+// （原本換頁後選擇就不見，改數量後折扣也不會更新）
+useEffect(()=>{
+  const saved = localStorage.getItem(SELECTED_COUPON_KEY)
+  if(!saved || !props.saveCoupon.length) return
+  const ind = props.saveCoupon.findIndex(c => String(c.cpiId) === saved)
+  if(ind < 0){
+    localStorage.removeItem(SELECTED_COUPON_KEY)
+    return
+  }
+  setDiscount(0)
+  setChooseState(ind + 1)
+  props.onSelectCoupon && props.onSelectCoupon(props.saveCoupon[ind].cpiId)
+  filterCoupon(ind)
+},[props.saveCoupon, props.AddItem])
+
 let cartItemText=[]
 const shopCartItemText=props.AddItem.map((v,i)=>{
   cartItemText.push(
@@ -439,17 +441,21 @@ const NofixedDisplay = (
         <div className="Mao-total-box-title-info">
           <div>
             <b>運費</b>
-            <span className="float-right">{shipping}</span>
+            <span className="float-right">{money(shipping)}</span>
           </div>
           <div>
             <b>小計金額</b>
-            <span className="float-right">{props.sTotal}</span>
+            <span className="float-right">{money(props.sTotal)}</span>
           </div>
           <div>
             <b>活動折扣</b>
-            <span className="float-right">{discount}</span>
+            <span className="float-right">{discount ? '-' + money(discount) : money(0)}</span>
           </div>
-          {CheckrouteName=='/OrderInfo'?( <label htmlFor="coupon" className="Mao-total-box-title-coupon">
+          {chooseState && props.saveCoupon[chooseState-1] ? (
+            <div className="Mao-total-coupon-chosen">已選：{props.saveCoupon[chooseState-1].slogan}{(c => c.Cname && c.Cname !== 'TRIPLEC' ? `（限 ${c.Cname} 商品）` : '')(props.saveCoupon[chooseState-1])}{discount ? '' : '，目前未達使用條件'}</div>
+          ) : ''}
+          {/* 2026 修正：購物車頁也能選折價券（原本只有結帳頁） */}
+          {mb_id?( <label htmlFor="coupon" className="Mao-total-box-title-coupon">
             <div>
               <Link
                 className="Mao-total-box-btn Mao-total-box-btn-border-b"
@@ -467,6 +473,8 @@ const NofixedDisplay = (
                     showCoupon()
                     setDiscount(0)
                     setChooseState(0)
+                    setCouponMsg('')
+                    localStorage.removeItem(SELECTED_COUPON_KEY)
                     props.onSelectCoupon && props.onSelectCoupon(null)
                     props.postDiscount && props.postDiscount(0)
                   }}
@@ -505,7 +513,7 @@ const NofixedDisplay = (
         </div>
         <p style={{ fontSize: '18px' }}>
           <b>總金額</b>
-          <span className="float-right">{props.FinalTotal}</span>
+          <span className="float-right">{money(props.FinalTotal)}</span>
         </p>
         {changeCheckout}
         {CheckrouteName == '/member/ShopCartList' ?totalSort: ( <div className="Mao-shopCart-item-text-box">
@@ -516,59 +524,8 @@ const NofixedDisplay = (
       </div>
     </>
   )
-  // ............................fixed...................
-  const fixedDisplay = (
-    <>
-      <div className="Mao-total-box-fixed">
-        <div className="container">
-          <div className="Mao-container-box">
-            <p className="Mao-total-box-title-fixed">
-              <b>TOTAL</b>
-            </p>
-            {/* total內容 */}
-            <div className="Mao-total-content-fixed">
-              {/* 運費 */}
-              <div className="Mao-total-ship-fixed">
-                <b>運費</b>
-                <span>{shipping}</span>
-              </div>
-              {/* 活動折扣 */}
-              <div className="Mao-total-coupon-fixed">
-                <span className="mx-4">
-                  <b>活動折扣</b>
-                  {discount}
-                </span>
-              </div>
-              {/* 小計金額 */}
-              <div className="Mao-total-sCount-fixed">
-                <b>小計金額</b>
-                <span id="sTotal">{props.sTotal}</span>
-              </div>
-              <p className="Mao-total-box-totalNum-fixed">
-                <b>總金額</b>
-                <span className="mx-2">{props.FinalTotal}</span>
-              </p>
-            </div>
-          </div>
-          {/* ----------------- */}
-          <div className="Mao-total-box-total-fixed-btn">
-            {CheckrouteName == '/OrderInfo' ? (
-              <Link className="Mao-total-box-btn-fixed-goshop" to="/">
-                繼續購物
-              </Link>
-            ) : (
-              <Link className="Mao-total-box-btn-fixed" to="/OrderInfo">
-                前往結帳
-              </Link>
-            )}
-          </div>
-        </div>
-      </div>
-    </>
-  )
   return (
     <>
-      {fixedDisplay}
       {NofixedDisplay}
     </>
   )

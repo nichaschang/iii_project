@@ -208,6 +208,7 @@ function OrderInfo(props) {
     }
     props.saveOrderBuyerInfo(result.order)
     props.DelCart([])
+    localStorage.removeItem('selectedCouponId') // 2026 修正：折價券已核銷，清掉記住的選擇
     props.CalShopCart([])
     await Swal.fire({ icon: 'success', title: '結帳完成', showConfirmButton: false, timer: 1200 })
     history.push(`/Orderbill/${result.order.orderId}`)
@@ -424,17 +425,9 @@ function OrderInfo(props) {
               to="/member/ShopCartList"
               className="Mao-order-Info-btn Mao-order-btn-color-white"
             >
-              上一步
+              上一步：回購物車
             </Link>
-            <button
-              type="button"
-              className="Mao-order-Info-btn Mao-order-btn-color-black"
-              id="sendOrder"
-              disabled={submitting}
-              onClick={POSTorderInfo}
-            >
-              {submitting ? '處理中…' : '結帳'}
-            </button>
+            {/* 2026 修正：原本這裡和右側金額框各有一顆結帳按鈕（功能相同），只保留右側固定在畫面上的「確認結帳」 */}
           </div>
         </div>
         <MaoCartShopTotal

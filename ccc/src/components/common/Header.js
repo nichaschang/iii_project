@@ -47,6 +47,7 @@ function Header(props) {
       localStorage.removeItem('userdata')
       localStorage.removeItem('userId')
       localStorage.removeItem('cartItem')
+      localStorage.removeItem('selectedCouponId') // 2026 修正：登出時一併清掉選好的折價券
       localStorage.removeItem('hisitem')
       // 2026 Docker 正式版：改用相對路徑
       window.location.replace('/memberlogin')
