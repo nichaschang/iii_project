@@ -393,14 +393,41 @@ input[type="checkbox"] {
   transition: 0.5s;
   transform: rotate(0deg);
 }
+// 2026 修正：比較模式卡片改用文字按鈕；已加入的卡片加上外框
 .chin-commodity-item-compare.active {
-  .chin-commodity-item-watch {
-    background: #050505;
-    img {
-      transition: 0.5s;
-      transform: rotate(405deg);
-    }
-  }
+  outline: 3px solid #0dd2c5;
+  outline-offset: -3px;
+}
+.chin-compare-toggle {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  min-width: 140px;
+  height: 38px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: bold;
+  color: #ffffff;
+  background: #0dd2c5;
+  border: 2px solid #0dd2c5;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  z-index: 2;
+}
+.chin-compare-toggle:hover {
+  background: #0bb3a8;
+  border-color: #0bb3a8;
+}
+.chin-compare-toggle.is-added {
+  color: #d6336c;
+  background: #ffffff;
+  border-color: #d6336c;
+}
+.chin-compare-toggle.is-added:hover {
+  color: #ffffff;
+  background: #d6336c;
 }
 .chin-commodity-item-compare {
   cursor: pointer;
@@ -408,7 +435,7 @@ input[type="checkbox"] {
   margin: 20px 20px 20px 21px;
   padding-top: 1px;
   width: 280px;
-  height: 400px;
+  height: 450px; // 2026 修正：比較模式多一列「加入比較」按鈕，不遮住價格
   background: $white;
   transition: 0.3s;
   z-index: 1;
