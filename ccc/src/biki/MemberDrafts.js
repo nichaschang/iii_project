@@ -59,7 +59,8 @@ function MemberDrafts(props){
                     url: `http://localhost:5500/stories/member/draft/${id}?usrId=${user}`
                 })
                 .then(r=>{
-                    console.log(r)
+                    // 2026 修正：刪除成功後從清單移除（原本要重新整理才會消失）
+                    setData(list => list.filter(d => d.drftId !== id))
                     Swal.fire({
                         text: '刪除成功！',
                         icon: 'success',
@@ -78,42 +79,56 @@ function MemberDrafts(props){
           })
     }
 
+    // 草稿的標籤存成 JSON 字串
+    const tagsOf = d => {
+        try { return JSON.parse(d.drftTags) || [] } catch (e) { return [] }
+    }
+    // 最後編輯時間：YYYY-MM-DD HH:mm
+    const editedAt = d => {
+        const t = new Date(String(d.updated_at).replace(' ', 'T')) // Safari 不認得中間是空白的日期字串
+        if (isNaN(t)) return d.time || ''
+        const p = n => String(n).padStart(2, '0')
+        return `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}`
+    }
+
+    // 2026 改寫：草稿改成卡片（標題、最後編輯時間、標籤、兩行摘要、「繼續編輯」「刪除」按鈕）
     return(
         <>
             <Row>
                 <MemberSidebar />
                 <Col lg={9} className='bk-member-main-container'>
-                <div className='bk-story-top'>
-                        <h3>我的草稿</h3>
-                        <Link to='/story-editor/new'>
-                            <button>寫新故事</button>
-                        </Link>
+                    <div className='bk-list-head'>
+                        <div>
+                            <h3>我的草稿</h3>
+                            <span>共 {data.length} 篇</span>
+                        </div>
+                        <Link to='/story-editor/new' className='bk-list-new'>寫新故事</Link>
                     </div>
-                    <ul className='bk-story-list'>
-                        {!data.length ? '沒有草稿' : data.map(elm=>{
-                            return (
-                            <li key={elm.drftId}>
-                                <div className='bk-story-li-content'>
-                                    <h5>
-                                        <Link to={`/story-editor/draft/${elm.drftId}`} className='bk-story-title-link'>{elm.drftTitle || '（未命名草稿）'}</Link>
-                                    </h5>
-                                    <div className='bk-txt-small'>{elm.time}</div>
-                                    <div className='py-2'>{elm.contentStr}</div>
-                                    <div className='bottom' style={{justifyContent: 'flex-end'}}>
-                                        <div className='funcs'>
-                                            <div role='button' onClick={()=>{ handleDelete(elm.drftId) }}>刪除</div>
-                                            <div role='button'>
-                                                <Link to={`/story-editor/draft/${elm.drftId}`}>
-                                                    編輯
-                                                </Link>
-                                            </div>
-                                        </div>
+                    {!data.length ? (
+                        <div className='bk-list-empty'>
+                            <p>目前沒有草稿</p>
+                            <small>在編輯頁輸入內容時會自動存成草稿</small>
+                        </div>
+                    ) : (
+                        <ul className='bk-draft-cards'>
+                            {data.map(elm => (
+                                <li key={elm.drftId} className='bk-draft-card'>
+                                    <Link to={`/story-editor/draft/${elm.drftId}`} className='bk-draft-card-title'>
+                                        {elm.drftTitle || '（未命名草稿）'}
+                                    </Link>
+                                    <div className='bk-draft-card-meta'>
+                                        <span>最後編輯 {editedAt(elm)}</span>
+                                        {tagsOf(elm).map(t => <span key={t} className='bk-draft-tag'>#{t}</span>)}
                                     </div>
-                                </div>
-                            </li>
-                            )
-                        })}
-                    </ul>
+                                    <p className='bk-draft-card-text'>{elm.contentStr || '（沒有內文）'}</p>
+                                    <div className='bk-draft-card-actions'>
+                                        <Link to={`/story-editor/draft/${elm.drftId}`} className='is-primary'>繼續編輯</Link>
+                                        <button type='button' onClick={()=>{ handleDelete(elm.drftId) }}>刪除</button>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </Col>
             </Row>
         </>

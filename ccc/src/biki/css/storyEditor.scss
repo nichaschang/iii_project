@@ -215,3 +215,153 @@
     text-decoration: underline;
   }
 }
+
+// ===== 會員中心清單共用：標題列與空狀態（2026） =====
+.bk-list-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #eee;
+  > div {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  h3 {
+    margin: 0;
+  }
+  span {
+    color: #666;
+    font-size: 14px;
+  }
+}
+.bk-list-new {
+  flex: 0 0 auto;
+  padding: 8px 18px;
+  border-radius: 6px;
+  background: $black;
+  color: $white;
+  font-size: 14px;
+  &:hover {
+    color: $white;
+    opacity: 0.85;
+    text-decoration: none;
+  }
+}
+.bk-list-empty {
+  padding: 60px 20px;
+  text-align: center;
+  color: #666;
+  border: 1px dashed #ccc;
+  border-radius: 8px;
+  p {
+    margin: 0 0 4px;
+    font-size: 16px;
+    color: #333;
+  }
+}
+
+// ===== 我的草稿卡片（2026） =====
+.bk-draft-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bk-draft-card {
+  padding: 16px 18px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  transition: border-color 0.15s;
+  &:hover {
+    border-color: #bbb;
+  }
+}
+.bk-draft-card-title {
+  display: block;
+  color: $black;
+  font-size: 17px;
+  font-weight: bold;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  &:hover {
+    color: $black;
+    text-decoration: underline;
+  }
+}
+.bk-draft-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: #666;
+}
+.bk-draft-tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e8f8f5;
+  color: #0a7f72;
+}
+.bk-draft-card-text {
+  margin: 10px 0 0;
+  color: #444;
+  font-size: 14px;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bk-draft-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+  a,
+  button {
+    height: 34px;
+    padding: 0 14px;
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: $white;
+    color: #555;
+    font-size: 14px;
+    cursor: pointer;
+    &:hover {
+      border-color: #888;
+      color: $black;
+      text-decoration: none;
+    }
+  }
+  .is-primary {
+    background: $black;
+    border-color: $black;
+    color: $white;
+    &:hover {
+      color: $white;
+      opacity: 0.85;
+    }
+  }
+}
+@media (max-width: 640px) {
+  .bk-list-head {
+    flex-wrap: wrap;
+  }
+  .bk-draft-card-actions {
+    a,
+    button {
+      flex: 1;
+      justify-content: center;
+    }
+    .is-primary {
+      flex: 2;
+    }
+  }
+}

@@ -346,7 +346,7 @@ router.get('/adData',(req,res)=>{
 
 //會員收藏
 router.post('/mbLike',(req,res)=>{
-    const sql = 'SELECT `collect_id`,`itemId`,`name`,`itemName`,`itemImg`,`itemPrice`,`itemCategoryId`,`mb_id` FROM `member_collect` INNER JOIN `items` ON `items`.`itemId` = `member_collect`.`p_id` WHERE `mb_id` = ? '
+    const sql = 'SELECT `collect_id`,`itemId`,`name`,`itemName`,`itemImg`,`itemPrice`,`itemCategoryId`,`itemQty`,`mb_id` FROM `member_collect` INNER JOIN `items` ON `items`.`itemId` = `member_collect`.`p_id` WHERE `mb_id` = ? '
     db.queryAsync(sql,[req.body.mb_id])
     .then(r=>{
         res.json(r)
