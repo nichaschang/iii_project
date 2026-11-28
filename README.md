@@ -83,6 +83,45 @@ docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < docker
 - **故事社群**：發表與刪除使用交易；按讚不重複；未登入時回 401；搜尋改用參數化查詢。
 - **後台 API**：所有資料庫錯誤都會回應、不再卡住；上傳改用 uuid 檔名；假訂單產生器預設停用。
 
+## 版本管理
+
+目前版本：**v2.0.0**。每個版本改了什麼寫在 [CHANGELOG.md](CHANGELOG.md)，git 上也有同名 tag。
+
+| 版本 | 內容 |
+|---|---|
+| v2.0.0 | 商品分類 API 重構（`/api/products`），舊分類路由移除 |
+| v1.4.0 | 商品頁與分類頁介面調整、發表評論 |
+| v1.3.0 | 全模組錯誤修正、README |
+| v1.2.1 | 註冊卡住與新會員白屏 |
+| v1.2.0 | 購物車與伺服器端結帳 |
+| v1.1.0 | Docker 與 MySQL 8 建置環境 |
+| v1.0.0 | 2020 成果發表原始版 |
+
+版本號採 `主版.次版.修補`：有不相容改動（移除 API、資料庫要手動調整）加主版；新增功能或一批修正加次版；只修錯誤加修補。
+
+查看某個版本：
+
+```bash
+git tag -n
+```
+
+```bash
+git show v2.0.0 --stat
+```
+
+比較兩個版本之間的改動：
+
+```bash
+git log --oneline v1.4.0..v2.0.0
+```
+
+發布新版本時：
+
+1. 在 `CHANGELOG.md` 最上方新增一段，列出新增／變更／修正／移除與不相容的地方。
+2. 修改 `ccc/package.json` 的 `version`（例如 `npm version 2.1.0 --no-git-tag-version`，會一併更新 package-lock）。
+3. commit 後打 tag：`git tag -a v2.1.0 -m "v2.1.0 版本說明"`。
+4. 推上 GitHub 時連 tag 一起推：`git push origin <分支> --tags`。
+
 ## 已知限制
 
 - 會員身分由前端傳 `userId`／`mb_id` 給後端，沒有 session 或 token 驗證，可以被偽造。
