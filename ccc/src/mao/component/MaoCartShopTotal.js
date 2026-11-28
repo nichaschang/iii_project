@@ -9,7 +9,7 @@ import {
   AddCartItem,
   DelCartItem,
   calCart,
-  CalShopCartTotal,hadleCoupon,CheckCoupon,cartCoupon
+  CalShopCartTotal,cartCoupon,quoteCart
 } from '../actions/ShopCartAction'
 import $ from 'jquery'
 import { FaTicketAlt } from 'react-icons/fa'
@@ -154,259 +154,62 @@ const totalSort=(
   // )
 
 
-  const couponType=[
-    {
-      id:0,
-      value:0.6,
-      Csort:'全部',
-      Cname:null,
-      rule:'滿額打折',
-      slogan:'全部商品-滿2件打6折',
-      payLevel:0,
-      amount:1},
-    {
-      id:1,
-      value:0.8,
-      Csort:'穿戴式裝置',
-      Cname:'GARMIN',
-      rule:'滿額打折',
-      slogan:'穿戴式裝置分類-滿15000打8折',
-      payLevel:15000,
-      amount:1},
-    {
-      id:2,
-      value:2000,
-      Csort:'運動攝影機',
-      Cname:'GoPro',
-      rule:'滿額折現',
-      slogan:'運動攝影機分類-滿10000折扣2000',
-      payLevel:10000,
-      amount:1},
-    {
-      id:3,
-      value:0.9,
-      Csort:'耳機/喇叭',
-      Cname:'SONY',
-      rule:'滿件打折',
-      slogan:'耳機/喇叭分類-滿3件打9折',
-      payLevel:0,
-      amount:3}
-  ]
+  // 2026 修正：折扣改由後端 POST /shopCart/quote 試算（與結帳同一套規則）。
+  // 原本前端另寫了一份 200 多行的折扣判斷，規則和後端不一致時，畫面金額會和實際扣款不同。
+  const [selectedId, setSelectedId] = useState(() => localStorage.getItem(SELECTED_COUPON_KEY) || null)
+  const [quote, setQuote] = useState(null)
+  const cartKey = props.AddItem.map(v => v.itemId + 'x' + v.count).join(',')
 
-  //儲存優惠券種類，主要是拿來做變動執行
-  const [couponArr,setCouponArr]=useState([])
-  //選擇優惠券時使用的判斷
-  const [chooseState,setChooseState]=useState(0)
-  const [couponProduct,setCouponProduct]=useState([])
-  const [couponMsg,setCouponMsg]=useState('')
-  const couponDOM=[]
-  let useFilterCoupon=[]
-  const couponBox=props.saveCoupon.map((v,i)=>{
-    useFilterCoupon.push(v.type)
-    couponDOM.push(
-      <div onClick={()=>{props.hadleCoupon(v.value,v.type,props.sTotal)
-      setDiscount(0)
-      // 2026 修正：把選到的券號交給結帳頁，送出時由後端重算與核銷
-      props.onSelectCoupon && props.onSelectCoupon(v.cpiId)
-      localStorage.setItem(SELECTED_COUPON_KEY, String(v.cpiId))
-      filterCoupon(i)
-      setChooseState(i+1)
-      }} className={`Mao-coupon-text ${chooseState==i+1? 'Mao-coupon-active':''}`}>{v.slogan}</div>
+  const selectCoupon = id => {
+    const v = id ? String(id) : null
+    setSelectedId(v)
+    if (v) localStorage.setItem(SELECTED_COUPON_KEY, v)
+    else localStorage.removeItem(SELECTED_COUPON_KEY)
+    props.onSelectCoupon && props.onSelectCoupon(v ? Number(v) : null)
+  }
+
+  useEffect(() => {
+    // 換頁回來時把記住的券告訴結帳頁
+    props.onSelectCoupon && props.onSelectCoupon(selectedId ? Number(selectedId) : null)
+    if (mb_id) props.cartCoupon(mb_id)
+  }, [])
+
+  // 購物車內容或選的券改變時重新試算
+  useEffect(() => {
+    let alive = true
+    props.quoteCart(props.AddItem.map(v => ({ itemId: v.itemId, count: v.count })), selectedId).then(res => {
+      if (!alive || !res || !res.success) return
+      setQuote(res)
+      setDiscount(res.discount)
+      // 已選的券已經不在可用清單（例如用掉了、過期了）就清除選擇
+      if (selectedId && res.loggedIn && !res.coupons.some(c => String(c.cpiId) === String(selectedId))) selectCoupon(null)
+    })
+    return () => {
+      alive = false
+    }
+  }, [cartKey, selectedId])
+
+  const couponStatus = id => (quote && quote.coupons ? quote.coupons.find(c => String(c.cpiId) === String(id)) : null)
+  const selectedCoupon = selectedId ? props.saveCoupon.find(c => String(c.cpiId) === String(selectedId)) : null
+  const selectedStatus = quote && quote.selectedCoupon
+  const couponDOM = props.saveCoupon.map(v => {
+    const st = couponStatus(v.cpiId)
+    const active = String(v.cpiId) === String(selectedId)
+    return (
+      <div
+        key={v.cpiId}
+        onClick={() => selectCoupon(active ? null : v.cpiId)}
+        className={`Mao-coupon-text ${active ? 'Mao-coupon-active' : ''} ${st && !st.applicable ? 'is-unavailable' : ''}`}
+      >
+        {v.slogan}
+        {st ? <small className="Mao-coupon-status">{st.applicable ? `可折 ${money(st.discount)}` : st.reason}</small> : ''}
+      </div>
     )
   })
-
-  function filterCoupon(ind){
-    setCouponMsg()
-    let newCouponType=props.saveCoupon.filter(e=>e!==props.saveCoupon[ind])
-    //儲存剩下的折價券，最後結帳時才一併更新
-    //目前篩選後的折價券位置存放在total.js裡面 必須傳到orderInfo才可以一同送出
-    setCouponArr(newCouponType)
-    //優惠券折抵的值
-    let judgeCouponValue=props.saveCoupon[ind].value
-    //優惠券限定的產品分類
-    let judgeCouponCSort=props.saveCoupon[ind].Csort
-    //優惠券使用條件
-    let judgeCouponRule=props.saveCoupon[ind].rule
-    //優惠券是否有指定 品牌 使用條件
-    let judgeCouponAssignCname=props.saveCoupon[ind].Cname
-    //優惠券使用上的限定數量
-    let judgeCouponAmount=props.saveCoupon[ind].amount
-    //優惠券使用上的限定金額
-    let judgeCouponPayLevel=props.saveCoupon[ind].payLevel
-    let judgeCouponMsg=props.saveCoupon[ind].Cname
-    // 購物車品項檢查
-    let shopCartItems=props.AddItem
-    let disCountItems=[]
-    //折扣金額
-    let discountPay=0
-    //存放產品金額
-    let productTotal=0
-    
-    setCouponMsg(judgeCouponMsg)
-    shopCartItems.map((v,i)=>{
-      
-      //判斷是否為指定產品
-      // 判斷為真 則表示null為無分類
-      let truePrice = v.itemPrice.split('$').join('')
-      let finalPrice = truePrice.split(',').join('')
-      if(judgeCouponCSort==null ||judgeCouponCSort=='全部'){
-        //判斷是有分類別限定
-        if(judgeCouponAssignCname==v.name||judgeCouponAssignCname==null||judgeCouponAssignCname=='TRIPLEC'){
-          disCountItems.push(v)
-          //產品總數量 判斷數量是否符合購物券使用條件
-          let productAmount=0
-            disCountItems.map((cV,cI)=>{
-            productAmount+=cV.count
-          })
-          //產品金額 判斷是否符合金額門檻
-          productTotal+=v.count*finalPrice
-
-          //選擇資料庫門檻
-           switch(judgeCouponRule){
-            case '一律':
-              discountPay = productTotal-(productTotal-judgeCouponValue)
-              if(productTotal>=judgeCouponPayLevel){
-                setDiscount(discountPay)
-                setCouponProduct(disCountItems)
-              }
-             break
-            case '滿額折現':
-              discountPay = productTotal-(productTotal-judgeCouponValue)
-              if(productTotal>=judgeCouponPayLevel){
-                setDiscount(discountPay)
-                setCouponProduct(disCountItems)
-              }
-              break
-            case '滿額打折':
-              discountPay = productTotal-(Math.round(productTotal*judgeCouponValue))
-              if(productTotal>=judgeCouponPayLevel){
-                setDiscount(discountPay)
-                setCouponProduct(disCountItems)
-              }
-              break
-            case '滿件折現':
-              discountPay = productTotal-(productTotal-judgeCouponValue)
-              if(productTotal>=judgeCouponPayLevel){
-                if(productAmount>=judgeCouponAmount){
-                  setDiscount(discountPay)
-                  setCouponProduct(disCountItems)
-                }
-              }
-              break
-            case '滿件打折':
-              discountPay = productTotal-(Math.round(productTotal*judgeCouponValue))
-              if(productTotal>=judgeCouponPayLevel){
-                if(productAmount>=judgeCouponAmount){
-                  setDiscount(discountPay)
-                  setCouponProduct(disCountItems)
-                }
-              }
-            default:
-              setCouponProduct(disCountItems)
-                break
-           }
-        
-           setCouponProduct(disCountItems)
-        }else{
-          setCouponProduct(disCountItems)
-        }
-      }else{
-          //判斷品牌是否相同
-          if(judgeCouponCSort==v.itemCategoryId){
-            // 2026 修正：品牌欄是 TRIPLEC（平台券）時代表不限品牌，與後端 checkout.js 的規則一致
-            if(judgeCouponAssignCname==v.name||judgeCouponAssignCname==null||judgeCouponAssignCname=='TRIPLEC'){
-              disCountItems.push(v)
-              //產品總數量
-              let productAmount=0
-
-              //獲取符合資格產品的總數量
-                disCountItems.map((cV,cI)=>{
-                productAmount+=cV.count
-              })
-              //判斷是否符合金額門檻
-              productTotal+=v.count*finalPrice
-
-               switch(judgeCouponRule){
-                case '一律':
-                  discountPay = productTotal-(productTotal-judgeCouponValue)
-                  if(productTotal>=judgeCouponPayLevel){
-                    setDiscount(discountPay)
-                    setCouponProduct(disCountItems)
-                  }
-                 break
-                case '滿額折現':
-                  discountPay = productTotal-(productTotal-judgeCouponValue)
-                  if(productTotal>=judgeCouponPayLevel){
-                    setDiscount(discountPay)
-                    setCouponProduct(disCountItems)
-                  }
-                  break
-                case '滿額打折':
-                  discountPay = productTotal-(Math.round(productTotal*judgeCouponValue))
-                  if(productTotal>=judgeCouponPayLevel){
-                    setDiscount(discountPay)
-                    setCouponProduct(disCountItems)
-                  }
-                  break
-                case '滿件折現':
-                  discountPay = productTotal-(productTotal-judgeCouponValue)
-                  if(productTotal>=judgeCouponPayLevel){
-                    if(productAmount>=judgeCouponAmount){
-                      setDiscount(discountPay)
-                      setCouponProduct(disCountItems)
-                    }
-                  }
-                  break
-                case '滿件打折':
-                  discountPay = productTotal-(Math.round(productTotal*judgeCouponValue))
-                  if(productTotal>=judgeCouponPayLevel){
-                    if(productAmount>=judgeCouponAmount){
-                      setDiscount(discountPay)
-                      setCouponProduct(disCountItems)
-                    }
-                  }
-                default:
-                  setCouponProduct(disCountItems)
-                    break
-               }
-            }
-            
-          }else{
-            setCouponProduct(disCountItems)
-          }
-       
-      }
-  
-    })
-    
-    //計算總額會扣的折扣金額，存放在hooks裡面
-    let hadle_discountNum=props.FinalTotal
-}
-useEffect(()=>{
-  // props.CheckCoupon(couponType)
-  // console.log('props.saveCoupon',props.saveCoupon)
-
-  if(mb_id){
-    props.cartCoupon(mb_id)
-  }
-
-},[])
-
-// 2026 修正：載入折價券或購物車數量改變時，套用記住的折價券並重新計算折扣
-// （原本換頁後選擇就不見，改數量後折扣也不會更新）
-useEffect(()=>{
-  const saved = localStorage.getItem(SELECTED_COUPON_KEY)
-  if(!saved || !props.saveCoupon.length) return
-  const ind = props.saveCoupon.findIndex(c => String(c.cpiId) === saved)
-  if(ind < 0){
-    localStorage.removeItem(SELECTED_COUPON_KEY)
-    return
-  }
-  setDiscount(0)
-  setChooseState(ind + 1)
-  props.onSelectCoupon && props.onSelectCoupon(props.saveCoupon[ind].cpiId)
-  filterCoupon(ind)
-},[props.saveCoupon, props.AddItem])
+  // 這張券適用的購物車商品（由後端判斷）
+  const couponProduct = selectedStatus && selectedStatus.eligibleItemIds
+    ? props.AddItem.filter(v => selectedStatus.eligibleItemIds.indexOf(v.itemId) > -1)
+    : []
 
 let cartItemText=[]
 const shopCartItemText=props.AddItem.map((v,i)=>{
@@ -441,18 +244,24 @@ const NofixedDisplay = (
         <div className="Mao-total-box-title-info">
           <div>
             <b>運費</b>
-            <span className="float-right">{money(shipping)}</span>
+            <span className="float-right">{money(quote ? quote.shipCost : shipping)}</span>
           </div>
           <div>
             <b>小計金額</b>
-            <span className="float-right">{money(props.sTotal)}</span>
+            <span className="float-right">{money(quote ? quote.subtotal : props.sTotal)}</span>
           </div>
           <div>
             <b>活動折扣</b>
             <span className="float-right">{discount ? '-' + money(discount) : money(0)}</span>
           </div>
-          {chooseState && props.saveCoupon[chooseState-1] ? (
-            <div className="Mao-total-coupon-chosen">已選：{props.saveCoupon[chooseState-1].slogan}{(c => c.Cname && c.Cname !== 'TRIPLEC' ? `（限 ${c.Cname} 商品）` : '')(props.saveCoupon[chooseState-1])}{discount ? '' : '，目前未達使用條件'}</div>
+          {selectedCoupon ? (
+            <div className={`Mao-total-coupon-chosen${selectedStatus && !selectedStatus.applicable ? ' is-unavailable' : ''}`}>
+              已選：{selectedCoupon.slogan}
+              {selectedStatus ? (selectedStatus.applicable ? `，折抵 ${money(selectedStatus.discount)}` : `（${selectedStatus.reason}）`) : ''}
+            </div>
+          ) : ''}
+          {quote && quote.stockIssues && quote.stockIssues.length ? (
+            <div className="Mao-total-stock-issue">{quote.stockIssues.map(i => <div key={i.itemId}>{i.message}</div>)}</div>
           ) : ''}
           {/* 2026 修正：購物車頁也能選折價券（原本只有結帳頁） */}
           {mb_id?( <label htmlFor="coupon" className="Mao-total-box-title-coupon">
@@ -471,12 +280,7 @@ const NofixedDisplay = (
                   className="Mao-coupon-exit"
                   onClick={() => {
                     showCoupon()
-                    setDiscount(0)
-                    setChooseState(0)
-                    setCouponMsg('')
-                    localStorage.removeItem(SELECTED_COUPON_KEY)
-                    props.onSelectCoupon && props.onSelectCoupon(null)
-                    props.postDiscount && props.postDiscount(0)
+                    selectCoupon(null)
                   }}
                 />
                 <div style={{ margin: '15px' }}></div>
@@ -492,14 +296,12 @@ const NofixedDisplay = (
                 <div className="d-flex">
                 <button className="Mao-total-box-btn-black" onClick={()=>{
                   showCoupon()
-                  props.postDiscount && props.postDiscount(discount)
-                  props.CatchCoupon && props.CatchCoupon(discount==0?[]:couponArr)
                 }
                     }>確認<div className="Mao-total-show-black"></div>
                 </button>
                 <div style={{width:'270px',marginLeft:'35px',marginTop:'15px'}}>
                 <p className="m-0">限定品牌： </p>
-                <b style={{fontSize:'22px'}}>{couponMsg==null?'全部系列':couponMsg}</b>
+                <b style={{fontSize:'22px'}}>{!selectedCoupon ? '—' : (!selectedCoupon.Cname || selectedCoupon.Cname === 'TRIPLEC' ? '全部系列' : selectedCoupon.Cname)}</b>
                </div>
                 </div>
                 
@@ -513,7 +315,7 @@ const NofixedDisplay = (
         </div>
         <p style={{ fontSize: '18px' }}>
           <b>總金額</b>
-          <span className="float-right">{money(props.FinalTotal)}</span>
+          <span className="float-right">{money(quote ? quote.total : props.FinalTotal)}</span>
         </p>
         {changeCheckout}
         {CheckrouteName == '/member/ShopCartList' ?totalSort: ( <div className="Mao-shopCart-item-text-box">
@@ -553,7 +355,7 @@ const mapDispatchToProps = dispatch => {
       AddCartItem,
       DelCartItem,
       calCart,
-      CalShopCartTotal,hadleCoupon,CheckCoupon,cartCoupon
+      CalShopCartTotal,cartCoupon,quoteCart
     },
     dispatch
   )

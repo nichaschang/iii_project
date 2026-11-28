@@ -540,3 +540,30 @@
   pointer-events: auto;
   z-index: 1000;
 }
+
+// 2026 修正：折價券清單顯示後端試算結果（可折多少／不能用的原因）
+.Mao-coupon-status {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: #0b7a71;
+}
+.Mao-coupon-text.is-unavailable {
+  color: #8a8a8a;
+  .Mao-coupon-status {
+    color: #b42318;
+  }
+}
+.Mao-total-coupon-chosen.is-unavailable {
+  color: #9a6700;
+  background: #fff4d6;
+}
+// 購物車數量超過庫存時的提示
+.Mao-total-stock-issue {
+  margin: 4px 0 8px;
+  padding: 6px 8px;
+  font-size: 13px;
+  color: #b42318;
+  background: #fdecea;
+  border-radius: 4px;
+}

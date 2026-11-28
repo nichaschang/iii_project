@@ -21,6 +21,8 @@
 - 移除舊結帳流程的 API：`GET /shopCart/shopCart`、`GET /shopCart/orderbuyerInfo`、`POST /shopCart/orderBuyerInfo`、`POST /shopCart/orderproductInfo`、`POST /shopCart/orderBuyerInfoReturn`。
 
 ### 新增
+- `POST /shopCart/quote` 金額試算：回傳小計、運費、折扣、總金額，每張優惠券能折多少或不能用的原因，以及超過庫存的商品；與結帳共用同一套價格與優惠券規則，不寫入任何資料。
+- 折價券清單顯示每張券「可折 $X」或不能使用的原因（例如「這張優惠券需要適用商品滿 2 件」）；購物車數量超過庫存時，金額框直接提示。
 - 登入、註冊成功時由伺服器記住會員（express-session）；新增 `POST /member/logout`，登出時一併清除。session 7 天沒有使用才過期，secret 可用環境變數 `SESSION_SECRET` 設定。
 - 購物車頁也能選折價券（原本只有結帳頁）；選好的折價券會記住，在購物車頁與結帳頁之間切換或重新整理都不會不見，結帳完成或登出時清除。
 - 金額框顯示目前選用的折價券；限定品牌的券會註明「限 ○○ 商品」，未達條件時提示「目前未達使用條件」。
@@ -30,6 +32,7 @@
 - 右側金額框捲動時固定在畫面上，高度依內容調整（原本固定 1120px）。
 
 ### 移除
+- 前端自行計算折扣的程式（約 200 行，與後端規則重複），購物車與結帳頁的金額改由 `/shopCart/quote` 計算。
 - 前端舊結帳流程的 action（`getShopCart`、`fromServerorderBuyerInfo`、`returnTheOrder`、`forServerorderProductInfo`、`getOrderFromServer` 等）與沒有使用的檔案：`OrderInfo copy.js`、`backupOrderInfo.js`、`OrderSend.js`、`MaoCartShopTotal copy.js`、`DataCard.js`、`MaoCard.js`。
 
 ### 修正

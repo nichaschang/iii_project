@@ -23,6 +23,24 @@ export const submitCheckout = payload => {
   }
 }
 
+// 金額試算（2026 修正）：購物車與結帳頁的小計、折扣、總金額由後端計算（與結帳同一套規則）
+// 回傳 { success, loggedIn, subtotal, shipCost, discount, total, selectedCoupon, coupons, stockIssues }
+export const quoteCart = (items, couponItemId) => {
+  return async () => {
+    try {
+      const res = await fetch('http://localhost:5500/shopCart/quote', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items, couponItemId: couponItemId ? Number(couponItemId) : null }),
+      })
+      return await res.json()
+    } catch (e) {
+      return { success: false, message: '無法連線到伺服器，請稍後再試' }
+    }
+  }
+}
+
 // 查詢訂單（2026 修正）：明細頁向後端取得資料
 export const fetchOrder = (orderId, mId) => {
   return async () => {

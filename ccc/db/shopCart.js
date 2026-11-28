@@ -1,5 +1,5 @@
 const express = require('express')
-const { checkout, getOrder, CheckoutError } = require(__dirname + '/checkout')
+const { checkout, getOrder, quote, CheckoutError } = require(__dirname + '/checkout')
 const router = express.Router()
 
 // 結帳（2026 修正）：由後端計算金額，並在同一個交易內建單、扣庫存、核銷優惠券
@@ -18,6 +18,18 @@ router.post('/checkout', async (req, res) => {
     }
     console.error('checkout failed', err)
     res.status(500).json({ success: false, message: '結帳失敗，請稍後再試' })
+  }
+})
+
+// 金額試算（2026 修正）：購物車與結帳頁顯示的小計、折扣、總金額都由這裡計算，與結帳同一套規則
+router.post('/quote', async (req, res) => {
+  try {
+    const memberId = (req.session && req.session.memberId) || null
+    res.json({ success: true, loggedIn: !!memberId, ...(await quote(memberId, req.body)) })
+  } catch (err) {
+    if (err instanceof CheckoutError) return res.status(400).json({ success: false, message: err.message })
+    console.error('quote failed', err)
+    res.status(500).json({ success: false, message: '試算失敗，請稍後再試' })
   }
 })
 
