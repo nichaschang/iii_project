@@ -14,7 +14,12 @@ import {
 import { connect } from 'react-redux'
 //action
 import { bindActionCreators } from 'redux'
-import {fromServerMbLikeData} from '../../stacey/actions/couponAction'
+import {fromServerMbLikeData,addMbLikeData,delMbLikeData} from '../../stacey/actions/couponAction'
+// 2026 修正：卡片上的愛心／購物袋接上既有的收藏與購物車 action；瀏覽紀錄改用共用工具
+import {AddCartNewItem_sendcal} from '../../mao/actions/ShopCartAction'
+import {recordHistory,clearHistory} from '../utils/chinUtils'
+import { fetchProducts } from '../../api/products' // 2026 商品 API 重構
+import Swal from 'sweetalert2'
 
 function RelatedHistory(props){
 const [newHisitem,setNewHisitem]=useState([])
@@ -24,6 +29,7 @@ const itemsCategoryId = useSelector(state => state.getitemCategoryId)
 const dispatch = useDispatch()
 const dataname = props.data[0]?props.data[0].name:''
 let dataitemCategoryId = props.data[0]?props.data[0].itemCategoryId:''
+const currentId = props.data[0]?props.data[0].itemId:''
 
 const itemClassName = classNames('chin-historicalrecord', {
   active:hisrelitem 
@@ -118,34 +124,55 @@ async function getItemToLocalStorage() {
   const showItemshis = val => {
     return { type: 'SHOW_ITEMSHIS', value: val }
   }
+  // 2026 商品 API 重構：同品牌商品改用 GET /api/products?brand=（排除目前這件）
   async function formServerItemshis(val) {
- 
-    const request = new Request(`http://localhost:5500/items/itemhis/${val}`, {
-      method: 'GET',
-      credentials: 'include',
-    })
-    const res = await fetch(request)
-    const data = await res.json()
-    dispatch(showItemshis(data))
+    if(!val) return // 商品還沒載入時不查（避免查回全部商品）
+    try {
+      const res = await fetchProducts({ brand: val, exclude: currentId, pageSize: 24 })
+      dispatch(showItemshis(res.data))
+    } catch (e) {
+      dispatch(showItemshis([]))
+    }
   }
   const showitemCategoryId = val => {
     return { type: 'SHOW_ITEMSCATEGORY', value: val }
   }
+  // 2026 商品 API 重構：同分類商品改用 GET /api/products?category=（排除目前這件）
   async function formServeritemCategoryId(val) {
-
-    const request = new Request(`http://localhost:5500/items/itemCategoryId/${val}`, {
-      method: 'GET',
-      credentials: 'include',
-    })
-    const res = await fetch(request)
-    const data = await res.json()
-    dispatch(showitemCategoryId(data))
+    if(!val) return
+    try {
+      const res = await fetchProducts({ category: val, exclude: currentId, pageSize: 24 })
+      dispatch(showitemCategoryId(res.data))
+    } catch (e) {
+      dispatch(showitemCategoryId([]))
+    }
   }
   useEffect(() => {
     formServeritemCategoryId(dataitemCategoryId)
     formServerItemshis(dataname)
+    // 2026 修正：進入商品頁就寫入瀏覽紀錄（原本只有從「相關商品」點進來才記錄）
+    if(props.data[0]) recordHistory(props.data[0])
     getItemToLocalStorage()
   }, [props.data])
+
+  // 2026 修正：愛心＝加入／取消我的最愛（需登入），購物袋＝加入購物車
+  const toggleLike = (val, mbLike) => {
+    if(!mb_id){
+      alert('請先登入')
+      return
+    }
+    mbLike ? props.delMbLikeData(mb_id,val) : props.addMbLikeData(mb_id,val)
+    Swal.fire({ position:'center', icon: mbLike ? 'error' : 'success', title: mbLike ? '已取消我的最愛' : '已加入我的最愛', showConfirmButton:false, timer:1000 })
+  }
+  const addCart = val => {
+    props.AddCartNewItem_sendcal(val, props.AddItem)
+    Swal.fire({ position:'center', icon:'success', title:'已加入購物車', showConfirmButton:false, timer:1000 })
+  }
+  // 2026 修正：清除瀏覽紀錄
+  const clearHis = () => {
+    clearHistory()
+    setNewHisitem([])
+  }
 
   
     return(
@@ -153,6 +180,7 @@ async function getItemToLocalStorage() {
         <div className={itemClassName}>
           <button className="chin-hisrel1" onClick={()=>{setHisrelitem(false)}}>相關商品</button>
           <button className="chin-hisrel2" onClick={()=>{setHisrelitem(true)}}>歷史紀錄</button>
+          {hisrelitem && newHisitem.length ? <button className="chin-hisrel2" onClick={clearHis}>清除紀錄</button> : ''}
           <div className="chin-borderbottom"></div>
         </div>
       <div className="chin-relatedproducts">
@@ -187,8 +215,8 @@ async function getItemToLocalStorage() {
                                   <IoIosStar className="chin-star2" />
                                 </li>
                                 <li className="chin-heart-bag2">
-                                  <FiHeart className={`chin-heart2 ${mbLike ? 'Mao-like-red':''}`} src="/chin-img/heart.svg" alt="" />
-                                  <img className="chin-bag2" src="/chin-img/shopping-bag.svg"  alt="" />
+                                  <FiHeart className={`chin-heart2 ${mbLike ? 'Mao-like-red':''}`} onClick={()=>toggleLike(val, mbLike)} />
+                                  <img className="chin-bag2" src="/chin-img/shopping-bag.svg"  alt="" onClick={()=>addCart(val)} />
                                 </li>
                               </ul>
                               <Link to={'/commidty/'+ val.itemId}>
@@ -233,8 +261,8 @@ async function getItemToLocalStorage() {
                             <IoIosStar className="chin-star2"/>
                           </li>
                           <li className="chin-heart-bag2">
-                            <img className={`chin-heart2 ${mbLike ? 'Mao-like-red':''}`} src="/chin-img/heart.svg" alt="" />
-                            <img className="chin-bag2" src="/chin-img/shopping-bag.svg"  alt="" />
+                            <FiHeart className={`chin-heart2 ${mbLike ? 'Mao-like-red':''}`} onClick={()=>toggleLike(val, mbLike)} />
+                            <img className="chin-bag2" src="/chin-img/shopping-bag.svg"  alt="" onClick={()=>addCart(val)} />
                           </li>
                         </ul>
                         <Link to={'/commidty/'+ val.itemId} onClick={()=>{ItemToLocalStorage(val)}}>
@@ -248,6 +276,8 @@ async function getItemToLocalStorage() {
           })
           :
           Itemhis.map((val,ind)=>{
+            // 2026 修正：這組卡片也判斷是否已收藏
+            let mbLike = props.mbLikeData.findIndex((v)=>v.itemId === val.itemId) > -1
             return(<div className="chin-commodity2">
                       <div className="chin-commodity-item2">
                         <ul className="chin-star-heart-bag2">
@@ -267,8 +297,8 @@ async function getItemToLocalStorage() {
                             <IoIosStar className="chin-star2"/>
                           </li>
                           <li className="chin-heart-bag2">
-                            <img className="chin-heart2" src="/chin-img/heart.svg" alt="" />
-                            <img className="chin-bag2" src="/chin-img/shopping-bag.svg"  alt="" />
+                            <FiHeart className={`chin-heart2 ${mbLike ? 'Mao-like-red':''}`} onClick={()=>toggleLike(val, mbLike)} />
+                            <img className="chin-bag2" src="/chin-img/shopping-bag.svg"  alt="" onClick={()=>addCart(val)} />
                           </li>
                         </ul>
                         <Link to={'/commidty/'+ val.itemId} onClick={()=>{ItemToLocalStorage(val)}}>
@@ -292,6 +322,7 @@ async function getItemToLocalStorage() {
 // 選擇對應的reducer
 const mapStateToProps = store => {
   return { mbLikeData:store.memberLikeData,
+           AddItem: store.AddItem,
          }
 }
 
@@ -300,6 +331,9 @@ const mapDispatchToProps = dispatch => {
   return bindActionCreators(
     {
       fromServerMbLikeData,
+      addMbLikeData,
+      delMbLikeData,
+      AddCartNewItem_sendcal,
     },
     dispatch
   )

@@ -13,18 +13,20 @@ import classNames from 'classnames'
 import { connect } from 'react-redux'
 //action
 import { bindActionCreators } from 'redux'
-import {
-  PriceHightToLow,
-  PriceLowToHight,
-  NewTimeSort,
-  HotItemsSort,
-  AllItemsSort,
-  ResetListItemNameCom,
-} from '../actions/itemsActions'
+import { ResetListItemNameCom } from '../actions/itemsActions'
 
 function CompareProductSort(props) {
   const [featuredproducts, setFeaturedproducts] = useState(false)
-  const [sortname, setSortname] = useState('排序方式')
+  // 2026 商品 API 重構：排序改由伺服器處理，這裡只回報選了哪一種（onSort）
+  const SORT_OPTIONS = [
+    ['default', '全部商品'],
+    ['hot', '熱銷商品'],
+    ['newest', '最新商品'],
+    ['price_desc', '價格:從高到低'],
+    ['price_asc', '價格:從低到高'],
+  ]
+  const current = SORT_OPTIONS.find(o => o[0] === props.sort)
+  const sortname = !current || current[0] === 'default' ? '排序方式' : current[1]
   const SortClassName = classNames('chin-sort-featuredproducts', {
     active: featuredproducts,
   })
@@ -34,14 +36,15 @@ function CompareProductSort(props) {
     <div className="chin-title">
         <div className="chin-title-text">
             <span>{props.englishname}</span>
-            <span>{props.data[0] ? props.data[0].itemCategoryId : ''}</span>
+            <span>{props.categoryName}</span>
         </div>
         <div className="chin-rwd-sort-features">
             <button className="chin-rwd-features">功能</button>
             <button className="chin-rwd-sort">排序方式</button>
         </div>
         <div className="chin-comparegoods-sort">
-        {props.match.url=="/surrounding"?'':
+        {/* 2026 商品 API 重構：是否可比較改由分類資料（hasCompare）決定 */}
+        {!props.hasCompare?'':
             <button className="chin-comparegoods" onClick={()=>{props.sendText(!props.test)
                                                                 props.ResetListItemNameCom()}}>
                 <span>比較商品</span>
@@ -54,26 +57,11 @@ function CompareProductSort(props) {
                         <img src="./chin-img/chevron-down-black.svg" alt=""/>
                 </label>
                 <ul className="chin-featuredproducts">
-                    <li onClick={()=>{
-                                      setFeaturedproducts(!featuredproducts)
-                                      setSortname("排序方式")
-                                      props.AllItemsSort(props.data)}}>全部商品</li>
-                    <li onClick={()=>{
-                                      setFeaturedproducts(!featuredproducts)
-                                      setSortname("熱銷商品")
-                                      props.HotItemsSort(props.data)}}>熱銷商品</li>
-                    <li onClick={()=>{
-                                      setFeaturedproducts(!featuredproducts)
-                                      setSortname("最新商品")
-                                     props.NewTimeSort(props.data)}}>最新商品</li>
-                    <li onClick={()=>{
-                                      setFeaturedproducts(!featuredproducts)
-                                      setSortname("價格:從高到低")
-                                     props.PriceHightToLow(props.data)}}>價格:從高到低</li>
-                    <li onClick={()=>{
-                                      setFeaturedproducts(!featuredproducts)
-                                      setSortname("價格:從低到高")
-                                     props.PriceLowToHight(props.data)}}>價格:從低到高</li>
+                    {SORT_OPTIONS.map(([key, label]) => (
+                      <li key={key} onClick={()=>{
+                                      setFeaturedproducts(false)
+                                      props.onSort(key)}}>{label}</li>
+                    ))}
                 </ul>
             </div>
         </div>
@@ -84,18 +72,13 @@ function CompareProductSort(props) {
 
 // 選擇對應的reducer
 const mapStateToProps = store => {
-  return { data: store.getItems }
+  return {}
 }
 
 //action
 const mapDispatchToProps = dispatch => {
   return bindActionCreators(
     {
-      PriceHightToLow,
-      PriceLowToHight,
-      NewTimeSort,
-      HotItemsSort,
-      AllItemsSort,
       ResetListItemNameCom,
     },
     dispatch

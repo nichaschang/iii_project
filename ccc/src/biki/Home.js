@@ -23,6 +23,9 @@ import {fromServerAdData,fromServerMbLikeData} from '../stacey/actions/couponAct
 
 
 
+// 2026 修正：精選商品 itemId（依畫面順序）
+const FEATURED_IDS = [116, 121, 161, 191, 18, 192, 126, 156]
+
 function Home(props2){
 
     const [loaded, setLoaded] = useState(false) //for loading animation 還沒做
@@ -38,6 +41,21 @@ function Home(props2){
 
     const parallaxRef = useRef()
     const mouseRef = useRef()
+
+    // 2026 修正：精選商品改由資料庫取得（原本寫死的名稱／價格／連結與圖片對不上，後四張全指向同一商品）
+    const [featured, setFeatured] = useState([])
+    useEffect(()=>{
+        fetch(`http://localhost:5500/home/featured?ids=${FEATURED_IDS.join(',')}`)
+            .then(r=>r.json())
+            .then(data=>{ if(Array.isArray(data)) setFeatured(data) })
+            .catch(()=>{})
+    }, [])
+    const featuredCard = idx => {
+        const item = featured[idx]
+        if(!item) return null
+        const mbLike = props2.mbLikeData.some(v=>v.itemId === item.itemId)
+        return <FeaturedProducts item={item} mbLike={mbLike} />
+    }
 
     useEffect(()=>{
         setTimeout(()=>{
@@ -277,48 +295,16 @@ const parallax = useRef()
                     </div>
                     <Row className='bk-featured-wrapper row-cols-xl-3 row-cols-md-2 row-cols-1'>
                         <animated.div style={isMobile ? {} : {transform: props.offset.interpolate(calc)}}>
-                            <FeaturedProducts 
-                                img={`./chin-img/images/SONY 重低音降噪藍牙耳罩式耳機 WH-XB900N/0.jpg`}
-                                url='/commidty/116'
-                                data={{
-                                    brand: 'SONY',
-                                    name: 'SONY 重低音降噪藍牙耳罩式耳機 WH-XB900N',
-                                    price: 'NT$26,990'
-                                }}
-                            />
+                            {featuredCard(0)}
                         </animated.div>
                         <animated.div style={isMobile ? {} : {transform: props.offset.interpolate(calc2)}}>
-                            <FeaturedProducts 
-                                img={`./chin-img/images/繽特力 Plantronics Voyager 6200UC 雙向降噪藍牙耳機 白色/0.jpg`}
-                                url='/commidty/171'
-                                data={{
-                                    brand: 'Plantronics繽特力',
-                                    name: '繽特力 Plantronics Voyager 6200UC 雙向降噪藍牙耳機 白色',
-                                    price: 'NT$12,800'
-                                }}
-                            />
+                            {featuredCard(1)}
                         </animated.div>
                         <animated.div style={isMobile? {} : {transform: props.offset.interpolate(calc)}}>
-                            <FeaturedProducts 
-                                img={`./chin-img/images/GoPro-HERO8 Black全方位運動攝影機 單車騎士升級組/0.jpg`}
-                                url='/commidty/161'
-                                data={{
-                                    brand: 'GoPro',
-                                    name: 'GoPro-HERO8 Black全方位運動攝影機 單車騎士升級組',
-                                    price: 'NT$23,154'
-                                }}
-                            />
+                            {featuredCard(2)}
                         </animated.div>
                         <animated.div style={isMobile ? {} : {transform: props.offset.interpolate(calc)}}>
-                            <FeaturedProducts 
-                                img={`./chin-img/images/Mavic Mini 充電管家/0.jpg`}
-                                url='/commidty/191'
-                                data={{
-                                    brand: 'DJI',
-                                    name: 'Mavic Mini 充電管家',
-                                    price: 'NT$12,659'
-                                }}
-                            />
+                            {featuredCard(3)}
                         </animated.div>
                         <animated.div style={isMobile ? {} : {transform: props.offset.interpolate(calc2)}}>
                         <Col>
@@ -332,48 +318,16 @@ const parallax = useRef()
                         </Col>
                         </animated.div>
                         <animated.div style={isMobile ? {} : {transform: props.offset.interpolate(calc)}}>
-                            <FeaturedProducts 
-                                img={`./chin-img/images/小米手環34 腕帶 替換帶 尼龍編織回環式錶帶 透氣舒適 運動智能錶帶/0.jpg`}
-                                url='/commidty/191'
-                                data={{
-                                    brand: 'DJI',
-                                    name: 'Mavic Mini 充電管家',
-                                    price: 'NT$12,659'
-                                }}
-                            />
+                            {featuredCard(4)}
                         </animated.div>
                         <animated.div style={isMobile ? {} : {transform: props.offset.interpolate(calc)}}>
-                            <FeaturedProducts 
-                                img={`./chin-img/images/HTR 螺旋槳4726F 金銀槳 For Mavic Mini/0.jpg`}
-                                url='/commidty/191'
-                                data={{
-                                    brand: 'DJI',
-                                    name: 'Mavic Mini 充電管家',
-                                    price: 'NT$12,659'
-                                }}
-                            />
+                            {featuredCard(5)}
                         </animated.div>
                         <animated.div style={isMobile ? {} : {transform: props.offset.interpolate(calc2)}}>
-                            <FeaturedProducts 
-                                img={`./chin-img/images/SONY 運動藍牙入耳式耳機 WI-SP500/0.jpg`}
-                                url='/commidty/191'
-                                data={{
-                                    brand: 'DJI',
-                                    name: 'Mavic Mini 充電管家',
-                                    price: 'NT$12,659'
-                                }}
-                            />
+                            {featuredCard(6)}
                         </animated.div>
                         <animated.div style={isMobile ? {} : {transform: props.offset.interpolate(calc)}}>
-                            <FeaturedProducts 
-                                img={`./chin-img/images/Holy Stone HS210 迷你遙控飛機-三電版/0.jpg`}
-                                url='/commidty/191'
-                                data={{
-                                    brand: 'DJI',
-                                    name: 'Mavic Mini 充電管家',
-                                    price: 'NT$12,659'
-                                }}
-                            />
+                            {featuredCard(7)}
                         </animated.div>
                     </Row>
                 </Container>

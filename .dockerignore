@@ -1,0 +1,4 @@
+# 建置映像時只需要套件清單，其餘（圖片、node_modules、.git、資料庫檔）都不要送進建置環境
+*
+!ccc/package.json
+!ccc/package-lock.json

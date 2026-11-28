@@ -1,0 +1,87 @@
+# tripleC 本機開發環境（2026 升級，方案 C）
+#
+# 一次啟動全部：  docker compose up --build
+#   資料庫  db   → localhost:3306（第一次自動匯入 ccc/db/報告版.sql）
+#   後端    api  → http://localhost:5500
+#   前端    web  → http://localhost:3000
+#
+# 只啟動資料庫（前後端在本機跑）：docker compose up -d db
+# 清掉資料庫重新匯入：            docker compose down -v
+#
+# 帳密從同資料夾的 .env 讀取（範本見 .env.example）。
+
+services:
+  # ---------- 資料庫：MySQL 8 ----------
+  db:
+    image: mysql:8.0
+    container_name: triplec-db
+    command:
+      - --sql-mode=                         # 寬鬆模式：相容原本 XAMPP MariaDB 的行為
+      - --lower-case-table-names=1          # 程式用 storyLikes 等大小寫混用的表名
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00          # 台灣時間（原本 XAMPP 用電腦本地時間）
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-triplec}
+      MYSQL_USER: ${DB_USER:-test}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - ./ccc/db/報告版.sql:/seed/triplec.sql:ro              # 原始資料（唯讀，不會被修改）
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro        # 第一次啟動時執行匯入腳本
+      - triplec-db-data:/var/lib/mysql                         # 資料保存在 volume
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # ---------- 後端：Express API ----------
+  api:
+    build:
+      context: .
+      dockerfile: docker/node.Dockerfile
+    image: triplec-node-dev
+    container_name: triplec-api
+    working_dir: /app/ccc
+    command: npm run server                 # = cd db && node server.js
+    environment:
+      TZ: Asia/Taipei                       # 訂單編號用的日期與台灣時間一致
+      DB_HOST: db                           # 容器之間用服務名稱連線，不是 localhost
+      DB_PORT: 3306
+      DB_USER: ${DB_USER:-test}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:-triplec}
+    ports:
+      - "5500:5500"                         # 前端程式寫死 localhost:5500，所以對外必須是 5500
+    volumes:
+      - ./ccc:/app/ccc                      # 原始碼直接掛進去，改程式不用重建映像
+      - triplec-node-modules:/app/ccc/node_modules   # 用容器（Linux）自己的套件，不吃本機的 node_modules
+    depends_on:
+      db:
+        condition: service_healthy          # 等資料庫可以連線才啟動
+
+  # ---------- 前端：React 開發伺服器 ----------
+  web:
+    image: triplec-node-dev                 # 與 api 共用同一個映像
+    container_name: triplec-web
+    working_dir: /app/ccc
+    command: npm start
+    environment:
+      BROWSER: none                         # 不要在容器裡嘗試開瀏覽器
+      CHOKIDAR_USEPOLLING: "true"           # 掛載的資料夾要用輪詢才偵測得到檔案變動
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./ccc:/app/ccc
+      - triplec-node-modules:/app/ccc/node_modules
+    stdin_open: true                        # react-scripts 3.4 沒有互動終端機時會自動結束
+    tty: true
+    depends_on:
+      - api
+
+volumes:
+  triplec-db-data:
+  triplec-node-modules:

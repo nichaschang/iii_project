@@ -15,9 +15,11 @@ function MemberCouponItem(props){
 
 
   //設定優惠券的外觀
+  // 2026 修正：已過期的券沿用「已使用」的灰色、不可點樣式（原本的 dueEnd 分頁已移除）
+  const disabled = props.state==='use' || props.state==='expired'
+  const stateText = props.state==='expired' ? '已過期' : '已使用'
   let couponClassName = classNames('col','col-sm-6','sty-memberCoupon',{
-    used:props.state==='use',
-    dueEnd:props.state==='use' ? false : props.state ==='dueEnd',
+    used:disabled,
   })
 
 
@@ -81,8 +83,8 @@ function MemberCouponItem(props){
   // 設定按鈕種類
   let buttonType = (<button><span className="">去逛逛</span></button>)
 
-  if(props.state==='use'){
-    buttonType = (<button><span>已使用</span></button>)
+  if(disabled){
+    buttonType = (<button><span>{stateText}</span></button>)
   }
 
   function shopAction (){
@@ -96,7 +98,7 @@ function MemberCouponItem(props){
         <>
         <div className={couponClassName}>
               <div className="item" onClick={()=>{
-                !(props.state==='use') && shopAction()
+                !disabled && shopAction()
               }}>
                 <div className="wrapForImg">
                   <img src={`/img/vendors/${props.item.cp_img}`} alt="" />
@@ -105,7 +107,7 @@ function MemberCouponItem(props){
                   </div>
                   <div className="sty-getImg">
                       <img src="/sty-img/get_o.png"/>
-                      <p>已使用</p>
+                      <p>{stateText}</p>
                   </div>
 
                 <div className="sty-dashed"></div>
@@ -115,7 +117,8 @@ function MemberCouponItem(props){
                   <h3>{props.item.cpr_discount?props.item.cpr_discountNum+'元':props.item.cpr_discountNum+'折'}</h3>
                   <li className="vendorName">[ {props.item.cp_vendor} ]</li>
                     <li>{object}{rule}{discount}</li>
-                    <li>有效至 {props.item.cp_due}</li>
+                    {/* 2026 修正：尚未開始的券標示開始日期 */}
+                    <li>{props.item.cpi_status==='notStarted' ? `${props.item.cp_start} 起可使用，` : ''}有效至 {props.item.cp_due}</li>
                   </ul>
                 </div>
                 <div className="button">

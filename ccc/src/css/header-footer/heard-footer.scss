@@ -279,3 +279,52 @@ footer {
     }
   }
 }
+
+// 2026 修正：右側浮動 icon 改成白色卡片（原本四個 icon 各自浮在頁面上，和內容混在一起）
+.bk-nav-side {
+  position: fixed;
+  top: 50%;
+  right: 20px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  transform: translate(calc(100% + 40px), -50%);
+  transition: transform 0.4s ease;
+}
+.bk-nav-side.open {
+  transform: translate(0, -50%);
+}
+.bk-nav-side > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  transition: background 0.2s;
+}
+.bk-nav-side > a:hover {
+  background: #f0f0ec;
+}
+.bk-nav-side .chin-three-position,
+.bk-nav-side .chin-three-position2,
+.bk-nav-side .chin-three-position3,
+.bk-nav-side .chin-three-position4 {
+  position: static;
+  margin: 0;
+  transition: none;
+}
+.bk-nav-side img {
+  width: 22px;
+  height: 22px;
+}
+// 未登入時沒有登出鈕，佔位的空 div 不顯示
+.bk-nav-side > .chin-three-position4 {
+  display: none;
+}

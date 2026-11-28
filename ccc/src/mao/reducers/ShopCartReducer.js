@@ -2,8 +2,25 @@
 
 //購物車
 
+// 2026 修正：啟動時從 localStorage 讀回購物車，重新整理不會清空
+function loadStoredCart() {
+  try {
+    const stored = JSON.parse(localStorage.getItem('cartItem') || '[]')
+    return Array.isArray(stored) ? stored : []
+  } catch (e) {
+    return []
+  }
+}
+function cartSubtotal(cart) {
+  return cart.reduce(
+    (total, v) => total + (parseInt(String(v.itemPrice).replace(/[^0-9]/g, ''), 10) || 0) * v.count,
+    0
+  )
+}
+const storedCart = loadStoredCart()
+
 //產品小計
-export const calculator = (state = 0, action) => {
+export const calculator = (state = cartSubtotal(storedCart), action) => {
   // console.log('calculator', action)
   switch (action.type) {
     case 'CAL_TOTAL':
@@ -54,7 +71,7 @@ export const getRANDitemid=(state=[],action)=>{
 }
 
 // control購物車品項
-export const AddItem = (state = [], action) => {
+export const AddItem = (state = storedCart, action) => {
   switch (action.type) {
     case 'ADD_CART':
       localStorage.setItem('cartItem',JSON.stringify(action.value))

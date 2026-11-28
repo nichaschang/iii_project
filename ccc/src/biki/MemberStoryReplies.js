@@ -7,6 +7,8 @@ import Swal from 'sweetalert2'
 import MemberSidebar from '../Irene/components/MemberSidebar'
 import StoryReply from './components/StoryReply'
 import {getRecursiveJson} from './utils/useRecursive'
+// 2026 修正：未登入處理
+import { isUnauthorized, goLogin } from './utils/auth'
 
 // import './css/stories.scss'
 
@@ -17,13 +19,9 @@ function MemberStoryReplies(props){
     const [openRplyTo, setOpenRplyTo] = useState(null)
     const [id, setId] = useState(props.match.params.id)
 
-    useEffect(()=>{
-        if(!getRecursiveJson) return;
-
-        // let id = props.match.params.id
-        console.log(id)
-
-        axios.get(`http://localhost:5500/stories/member/${id}/replies`)
+    // 2026 修正：抽成函式，回覆成功後可重新載入；並帶 usrId（後端只回傳作者自己故事的留言）
+    const loadReplies = ()=>{
+        axios.get(`http://localhost:5500/stories/member/${id}/replies?usrId=${localStorage.getItem('userId')}`)
         .then(r=>{
 
             let arr = [] //沒有
@@ -40,6 +38,14 @@ function MemberStoryReplies(props){
 
             setData(results)
         })
+        .catch(err=>{
+            // 2026 修正：未登入導向登入頁
+            if(isUnauthorized(err)) goLogin(props.history)
+        })
+    }
+
+    useEffect(()=>{
+        loadReplies()
     }, [])
 
     const handleOnclick = (id)=>{
@@ -78,6 +84,10 @@ function MemberStoryReplies(props){
                   }
             })
             console.log(res.data)
+            loadReplies() // 2026 修正：回覆後重新載入，新留言才會出現
+        })
+        .catch(err=>{
+            if(isUnauthorized(err)) goLogin(props.history)
         })
     }
 
@@ -89,16 +99,9 @@ function MemberStoryReplies(props){
                     handlers={{
                         submit: handleSubmit
                     }}
-                    data={{
-                        name: elm.Name,
-                        account: elm.Account,
-                        img: elm.Image,
-                        id: elm.rplyId,
-                        content: elm.rplyContent,
-                        to: elm.rplyToId,
-                        date: elm.rplyUpdate,
-                        fromNow: elm.fromNow
-                    }}
+                    // 2026 修正：StoryReply 讀的是 Name / Account / Img / rplyId / rplyContent / rplyToName / fromNow，
+                    // 原本改名成 name、img（還誤寫 Image）等欄位，畫面上名字、頭像、內容都是空的；直接傳原始資料
+                    data={elm}
                     id={`${elm.rplyId}-${elm.usrId}`}
                     onClick={handleOnclick}
                     openRplyTo={openRplyTo}
@@ -107,7 +110,7 @@ function MemberStoryReplies(props){
             if(elm.children){
                 child.push(mapRecursive(elm.children))
             }
-        return <div className="bk-r">{child}</div>
+        return <div className="bk-r" key={elm.rplyId + 'r'}>{child}</div>
         })
     }
 

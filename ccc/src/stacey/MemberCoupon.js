@@ -26,49 +26,47 @@ function MemberCoupon(props) {
     props.fromServerMemberCouponData(mb_id)
   },[])
 
+  // 2026 修正：分頁改成 可使用／已使用／已過期，依伺服器算好的 cpi_status 分類
+  // （原本只用 cpi_use 與「到期日 <= 現在+3天」分類：已過期的券後端根本沒回傳、即將過期的券被移出可用清單）
   const buttonStyleForGet = classNames({active:state==='get'})
   const buttonStyleForUse = classNames({active:state==='use'})
-  const buttonStyleForDueEndList = classNames({active:state==='dueEnd'})
+  const buttonStyleForExpired = classNames({active:state==='expired'})
 
 
   let useList = []
-  let dueEndList = []
+  let expiredList = []
   let getList = []
-  // const today = `${new Date().getFullYear()}-${(new Date().getMonth())+1}-${new Date().getDate()}`
-  // const add3days = `${new Date().getFullYear()}-${(new Date().getMonth())+1}-${new Date().getDate()+2}`
-
-  const todayDateTime = moment().valueOf()
+  // 2026 修正：「即將過期」改成可使用分頁上的提醒數字（3 天內到期），券本身仍留在可使用清單
   const add3daysTime = moment().add(3,'days').valueOf()
+  let dueSoonCount = 0
 
-
-  // const todayDateTime = (Date.parse(today)).valueOf()
-  // const add3daysTime = (Date.parse(add3days)).valueOf()
-
-
-  for(let i=0;i<props.data.length;i++){
-
-    // let dueDateTime =  (Date.parse(props.data[i].cp_due)).valueOf()
-    let dueDateTime =  moment(props.data[i].cp_due).valueOf()
-
-
-    if(props.data[i].cpi_use){
-      useList.push(props.data[i])
-    }else if( dueDateTime <= add3daysTime){
-      dueEndList.push(props.data[i])
-    }else{
-      getList.push(props.data[i])
+  const data = Array.isArray(props.data) ? props.data : []
+  for(let i=0;i<data.length;i++){
+    switch(data[i].cpi_status){
+      case 'used':
+        useList.push(data[i])
+        break
+      case 'expired':
+        expiredList.push(data[i])
+        break
+      default: // usable、notStarted（尚未開始的券仍列在可使用，卡片上會標示開始日期）
+        getList.push(data[i])
+        if(data[i].cpi_status === 'usable' && moment(data[i].cp_due).endOf('day').valueOf() <= add3daysTime) dueSoonCount++
     }
   }
   
+  // 2026 修正：key 改用 cpi_id（每張領取紀錄唯一），cpi_cp_id 在重複領取的舊資料會撞 key
   const getListData = getList.map((val,ind)=>{
-    return <MemberCouponItem key={val.cpi_cp_id} item={val} state={state} />
+    return <MemberCouponItem key={val.cpi_id} item={val} state={state} />
   })
   const useListData = useList.map((val,ind)=>{
-    return <MemberCouponItem key={val.cpi_cp_id} item={val} state={state} />
+    return <MemberCouponItem key={val.cpi_id} item={val} state={state} />
   })
-  const dueEndListData = dueEndList.map((val,ind)=>{
-    return <MemberCouponItem key={val.cpi_cp_id} item={val} state={state} />
+  const expiredListData = expiredList.map((val,ind)=>{
+    return <MemberCouponItem key={val.cpi_id} item={val} state={state} />
   })
+
+  const emptyDiv = (<div className="col-12 text-center py-5">目前沒有優惠券</div>)
 
 
   return (
@@ -81,18 +79,17 @@ function MemberCoupon(props) {
         <div className="sty-memberTitle mb-3">
           <h3>我的優惠券</h3>
           <hr />
-            <button className={buttonStyleForGet} onClick={()=>{setState('get')}}>已領取</button>
-            
-            <button className={buttonStyleForDueEndList} onClick={()=>{setState('dueEnd')}}>即將過期
-                                {dueEndListData.length > 0 && <span className="sty-alertNum">{dueEndListData.length}</span>}
+            <button className={buttonStyleForGet} onClick={()=>{setState('get')}}>可使用
+                                {dueSoonCount > 0 && <span className="sty-alertNum" title="3 天內到期">{dueSoonCount}</span>}
                                 </button>
                                 
             <button className={buttonStyleForUse} onClick={()=>{setState('use')}}>已使用</button>                    
+            <button className={buttonStyleForExpired} onClick={()=>{setState('expired')}}>已過期</button>
         </div>
           <div className="row">
-            {state === 'get' ? getListData :''}
-            {state === 'dueEnd' ? dueEndListData :''}
-            {state === 'use' ? useListData :''}
+            {state === 'get' ? (getListData.length ? getListData : emptyDiv) :''}
+            {state === 'use' ? (useListData.length ? useListData : emptyDiv) :''}
+            {state === 'expired' ? (expiredListData.length ? expiredListData : emptyDiv) :''}
           </div>
         </div>
       </div>

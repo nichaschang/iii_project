@@ -1,6 +1,8 @@
 .bk-bigitem-wrapper {
-  width: 600px;
-  height: 600px;
+  // 2026 修正：主圖由 600px 縮為 460px，避免左側比重壓過右側商品資訊
+  width: 460px;
+  height: 460px;
+  flex-shrink: 0;
   background-color: #fff;
 
   div:focus {
@@ -10,6 +12,10 @@
 
 .chin-productdetails {
   display: flex;
+  // 2026 修正：左右兩欄置中並垂直對齊上緣
+  justify-content: center;
+  align-items: flex-start;
+  gap: 60px;
 }
 .chin-bigitem {
   width: 100%;
@@ -53,7 +59,7 @@
   position: absolute;
   z-index: 1;
   top: 45%;
-  left: -6%;
+  left: -56px; // 2026 修正：箭頭離縮圖遠一點（原本 -6% 幾乎貼著圖片）
   margin: 4px 0 0 4px;
   width: 40px;
   height: 40px;
@@ -62,7 +68,7 @@
   position: absolute;
   z-index: 1;
   top: 45%;
-  right: -6%;
+  right: -56px; // 2026 修正：同上
   margin: 4px 0 0 5px;
   width: 40px;
   height: 40px;
@@ -87,17 +93,19 @@
 }
 .chin-smallitem {
   position: relative;
-  width: 600px;
+  width: 460px; // 2026 修正：縮圖列與主圖同寬
   padding: 0 20px;
   margin-top: 35px;
 }
 .chin-smallitem-img {
-  width: 130px;
-  height: 130px;
+  width: 96px;
+  height: 96px;
   margin: 0 3px 3px 5px;
 }
 .chin-productname {
-  margin-left: 100px;
+  // 2026 修正：右欄改用 flex 撐開，間距交給外層 gap
+  flex: 1;
+  max-width: 560px;
 }
 .chin-productname span {
   font-size: 18px;
@@ -126,7 +134,8 @@
   font-size: 20px;
 }
 .chin-myfavourite-shopping {
-  margin-top: 200px;
+  // 2026 修正：按鈕區緊接在商品描述下方，不再空出 200px
+  margin-top: 40px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -169,33 +178,50 @@
   justify-content: center;
   align-items: center;
 }
-.chin-favourite {
-  background: none;
-  border: none;
-  color: #050505;
-  margin-top: 30px;
-  width: 220px;
-  padding: 10px 0;
+// 2026 修正：收藏／比較／分享橫排在購物車按鈕上方
+.chin-item-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 10px;
+  margin-bottom: 40px; // 2026 修正：與購物車按鈕拉開距離（原本 16px）
+}
+.chin-favourite {
+  background: #ffffff;
+  border: 1px solid #d6d6d6;
+  border-radius: 999px;
+  color: #050505;
+  padding: 8px 16px;
+  display: flex;
   align-items: center;
+  gap: 6px;
+  transition: border-color 0.2s;
+}
+.chin-favourite:hover {
+  border-color: #050505;
 }
 .chin-favourite svg {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
 }
 .chin-favourite span {
-  font-size: 18px;
+  font-size: 15px;
+  margin: 0;
 }
 .chin-productdescription-technicalspecifications {
-  height: 900px;
+  // 2026 修正：原本固定 900px，規格多的商品文字會超出白底、蓋到下方評論
+  min-height: 900px;
+  padding-bottom: 70px;
   background: #ffffff;
   margin-top: 130px;
   padding-top: 70px;
 }
 .chin-productdescription p {
   font-size: 18px;
-  width: 740px;
+  // 2026 修正：寬度不寫死，避免窄螢幕時超出
+  width: 100%;
+  max-width: 740px;
+  overflow-wrap: anywhere;
   text-align: left;
   margin: 80px auto;
 }
@@ -376,6 +402,9 @@
   display: flex;
   flex-direction: column;
   margin: 20px auto 0;
+  // 2026 修正：每則評論下方加分隔線，區分不同人的評論
+  padding-bottom: 20px;
+  border-bottom: 1px solid #a8a8a8;
 }
 .chin-avatar-name-p p {
   padding: 30px 10px 20px 20px;
@@ -418,14 +447,29 @@
   display: flex;
   justify-content: flex-end;
 }
-.chin-reply a {
-  font-size: 16px;
-  color: #a0a0a0;
-  margin-left: 30px;
+// 2026 修正：回覆／有幫助／檢舉改成有外框的按鈕，原本淺灰文字看不清楚
+.chin-reply {
+  gap: 10px;
 }
-.chin-reply a:hover {
-  text-decoration: none;
-  color: #a0a0a0;
+.chin-reply button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-size: 14px;
+  color: #3a3a3a;
+  background: #ffffff;
+  border: 1px solid #cfcfcf;
+  border-radius: 999px;
+  transition: border-color 0.2s, color 0.2s;
+}
+.chin-reply button:hover {
+  color: #050505;
+  border-color: #050505;
+}
+.chin-reply button svg {
+  width: 15px;
+  height: 15px;
 }
 .chin-historicalrecord {
   width: 300px;
@@ -524,7 +568,7 @@
   opacity: 0;
   width: 15px;
   height: 15px;
-  color: #ffdd00;
+  color: #e0a100; // 2026 修正：星星改用較深的金黄色，提高對比
 }
 .chin-commodity-item2:hover .chin-star-heart-bag2 :nth-child(1) > .chin-star2 {
   opacity: 1;
@@ -536,7 +580,7 @@
   width: 15px;
   height: 15px;
   left: 0;
-  color: #ffdd00;
+  color: #e0a100; // 2026 修正：星星改用較深的金黄色，提高對比
 }
 .chin-commodity-item2:hover .chin-star-heart-bag2 :nth-child(2) > .chin-star2 {
   opacity: 1;
@@ -549,7 +593,7 @@
   width: 15px;
   height: 15px;
   left: 0;
-  color: #ffdd00;
+  color: #e0a100; // 2026 修正：星星改用較深的金黄色，提高對比
 }
 .chin-commodity-item2:hover .chin-star-heart-bag2 :nth-child(3) > .chin-star2 {
   opacity: 1;
@@ -562,7 +606,7 @@
   width: 15px;
   height: 15px;
   left: 0;
-  color: #ffdd00;
+  color: #e0a100; // 2026 修正：星星改用較深的金黄色，提高對比
 }
 .chin-commodity-item2:hover .chin-star-heart-bag2 :nth-child(4) > .chin-star2 {
   opacity: 1;
@@ -575,7 +619,7 @@
   width: 15px;
   height: 15px;
   left: 0;
-  color: #ffdd00;
+  color: #e0a100; // 2026 修正：星星改用較深的金黄色，提高對比
 }
 .chin-commodity-item2:hover .chin-star-heart-bag2 :nth-child(5) > .chin-star2 {
   opacity: 1;
@@ -800,4 +844,92 @@
     height: 20px;
     opacity: 1;
   }
+}
+
+// 2026 修正：技術規格改為名稱／數值同列的清單
+.chin-spec-list {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+.chin-spec-row {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid #ececec;
+}
+.chin-spec-row dt {
+  font-size: 16px;
+  font-weight: bold;
+}
+.chin-spec-row dd {
+  margin: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 576px) {
+  .chin-spec-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+
+// 2026 修正：縮圖列改為固定 4 張的按鈕，目前那張加黑框；左右鍵改成 button
+.chin-thumb-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.chin-thumb {
+  padding: 0;
+  background: #ffffff;
+  border: 2px solid transparent;
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.2s, border-color 0.2s;
+}
+.chin-thumb:hover {
+  opacity: 1;
+}
+.chin-thumb.active {
+  border-color: #050505;
+  opacity: 1;
+}
+.chin-thumb .chin-smallitem-img {
+  display: block;
+  width: 92px;
+  height: 92px;
+  margin: 0;
+}
+.chin-smallitem .chin-arr,
+.chin-smallitem .chin-arr2 {
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.chin-smallitem .chin-arr img,
+.chin-smallitem .chin-arr2 img {
+  width: 100%;
+  height: 100%;
+}
+.chin-thumb-count {
+  display: block;
+  margin-top: 8px;
+  text-align: center;
+  font-size: 13px;
+  color: #6b6b6b;
+}
+
+// 2026 修正：評論表單的星星改成可點的按鈕
+.chin-rate-star {
+  padding: 0 2px;
+  background: none;
+  border: none;
+  cursor: pointer;
 }

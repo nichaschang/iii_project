@@ -3,13 +3,15 @@ import axios from 'axios'
 import { Row, Col } from 'react-bootstrap'
 // import { convertFromRaw } from 'draft-js'
 // import {stateToHTML} from 'draft-js-export-html';
-import {Link} from 'react-router-dom'
+import {Link, withRouter} from 'react-router-dom'
 // import Swal from 'sweetalert2/dist/sweetalert2'
 import MemberStoryList from './components/MemberStoryList'
 import MemberSidebar from '../Irene/components/MemberSidebar'
+// 2026 修正：未登入處理與摘要截斷
+import { isUnauthorized, goLogin, summary } from './utils/auth'
 
 
-function MemberStories(){
+function MemberStories(props){
 
     const [data, setData] = useState([])
     const [usrId, setUsrId] = useState(localStorage.getItem('userId'))
@@ -21,19 +23,17 @@ function MemberStories(){
             url: `http://localhost:5500/stories/member/stories?usrId=${usrId}`
         })
         .then(r=>{
-            if(r.data){
+            // 2026 修正：原本 substring(1, 100) 會漏掉第一個字，且可能切壞 emoji；改用共用的 summary
+            if(Array.isArray(r.data)){
                 r.data.forEach(elm=>{
-                    let str = ''
-                    for(let i = 0 ; i < JSON.parse(elm.stryContent).blocks.length ; i++){
-                        str += JSON.parse(elm.stryContent).blocks[i].text
-                    }
-                    if(str.length > 100){
-                        str = str.substring(1, 100) + '...'
-                    }
-                    elm.contentStr = str
+                    elm.contentStr = summary(elm.stryContent, 100)
                 })
+                setData(r.data)
             }
-            setData(r.data)
+        })
+        .catch(err=>{
+            // 2026 修正：未登入導向登入頁
+            if(isUnauthorized(err)) goLogin(props.history)
         })
 
     }, [])
@@ -52,6 +52,7 @@ function MemberStories(){
                     <ul className='bk-story-list'>
                         {!data.length ? '沒有張貼故事' : data.map(elm=>{
                             return <MemberStoryList 
+                            key={elm.stryId} // 2026 修正：補 key
                             data={elm} 
                              />
                         })}
@@ -62,5 +63,6 @@ function MemberStories(){
     )
 }
 
-export default MemberStories
+// 2026 修正：需要 history 導向登入頁
+export default withRouter(MemberStories)
 

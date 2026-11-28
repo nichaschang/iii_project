@@ -39,6 +39,8 @@ export const fromServerCouponData = (val,id) => {
       })
       const res = await fetch(request)
       const data = await res.json()
+      // 2026 修正：伺服器回錯誤（{success:false}）時不要讀 data.total[0] 讓頁面壞掉
+      if(!Array.isArray(data.couponData) || !Array.isArray(data.total)) return
   
       val === 0 ? dispatch(showCoupon(data.couponData)) : dispatch({type:'PAGE_VALUE',value:data.couponData})
       
@@ -64,8 +66,8 @@ export const fromServerCouponData = (val,id) => {
       const res = await fetch(request)
       const data = await res.json()
     
-  
-      dispatch(countdownCoupon(data))
+      // 2026 修正：只接受陣列並濾掉空值，限時券張數不足或伺服器錯誤時畫面不會壞
+      dispatch(countdownCoupon(Array.isArray(data) ? data.filter(Boolean) : []))
     }
   }
 
@@ -115,8 +117,10 @@ export const endTimeSort = val =>{
 
 
 //領取的動作
+// 2026 修正：回傳伺服器的 {success, error}，元件依結果更新畫面或顯示錯誤訊息（原本不看結果，前端一律當成功）
 export const getCouponToServer = (cp_id,mb_id) => {
     return async dispatch => {
+      try{
       const request = new Request(`http://localhost:5500/getCoupon/geted`, {
         method: 'POST',
         headers: new Headers({
@@ -130,6 +134,10 @@ export const getCouponToServer = (cp_id,mb_id) => {
       })
       const res = await fetch(request)
       const data = await res.json()
+      return data
+      }catch(err){
+        return {success:false,error:'網路連線失敗，請稍後再試'}
+      }
     }
   }
 
@@ -172,7 +180,8 @@ export const fromServerMemberCouponData = val => {
     })
     const res = await fetch(request)
     const data = await res.json()
-    dispatch(showMemberCoupon(data))
+    // 2026 修正：伺服器回錯誤物件時不更新，避免頁面對物件做 map
+    if(Array.isArray(data)) dispatch(showMemberCoupon(data))
     // dispatch(memberCouponFilter(data,'get'))
   }
 }
@@ -268,7 +277,8 @@ export const fromServerMbLikeData = val =>{
     })
     const res = await fetch(request)
     const data = await res.json()
-    dispatch(showMbData(data))
+    // 2026 修正：伺服器回錯誤物件時不更新，避免收藏清單對物件做 map
+    if(Array.isArray(data)) dispatch(showMbData(data))
   }
 }
 

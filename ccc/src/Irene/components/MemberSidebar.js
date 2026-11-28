@@ -9,12 +9,32 @@ import {
   FiChevronDown
 } from 'react-icons/fi'
 
+// 2026 修正：專案只準備了會員 32～42 號的頭像，其他會員載入不到圖片時整頁會當掉；
+// 找不到圖片時改用預設頭像。
+const DEFAULT_AVATAR =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#e5e5e5"/><circle cx="60" cy="46" r="22" fill="#9e9e9e"/><path d="M20 112c4-24 20-36 40-36s36 12 40 36" fill="#9e9e9e"/></svg>'
+  )
+function avatarSrc(id) {
+  try {
+    return require(`../irene-img/${id}.png`)
+  } catch (e) {
+    return DEFAULT_AVATAR
+  }
+}
+
 function MemberSidebar(props) {
   const memberdata = localStorage.getItem('userdata')
-  const account = JSON.parse(memberdata)
-  const usernametrue = account.username
+  // 2026 修正：未登入時 userdata 為 null，原本 JSON.parse(null).username 會讓整頁當掉
+  let account = {}
+  try {
+    account = JSON.parse(memberdata) || {}
+  } catch (e) {
+    account = {}
+  }
+  const usernametrue = account.username || ''
   const imgid=localStorage.getItem('userId')
-  console.log('imgid',imgid)
   // console.log('memberdata.username', account)
   // console.log('username', usernametrue)
   function openNav() {
@@ -38,7 +58,7 @@ function MemberSidebar(props) {
           <ListGroup.Item>         
             <div className='editPic'>
               <div className='userPic'>
-               <img className="image" src={require(`../irene-img/${imgid}.png`)} alt="Background" />
+               <img className="image" src={avatarSrc(imgid)} alt="會員頭像" />
               </div>
               <Nav.Link className="edit">編輯</Nav.Link>
             </div>

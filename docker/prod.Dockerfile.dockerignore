@@ -1,0 +1,21 @@
+# docker/prod.Dockerfile 專用：只送打包與後端執行需要的檔案
+*
+!docker/nginx.conf
+!ccc/package.json
+!ccc/package-lock.json
+!ccc/config-overrides.js
+!ccc/src
+!ccc/db
+# 後端：上傳檔與暫存檔在執行時掛載，舊的 SQL 匯出檔執行時用不到
+ccc/db/public
+ccc/db/tmp_uploads
+ccc/db/biki/tmp-editor-imgs
+ccc/db/**/*.sql
+ccc/db/後台回覆留言資料庫備份
+# 前端 public 只取打包需要的小檔案，圖片由 nginx 從掛載的 ccc/public 提供
+!ccc/public/index.html
+!ccc/public/manifest.json
+!ccc/public/favicon.ico
+!ccc/public/logo192.png
+!ccc/public/logo512.png
+!ccc/public/robots.txt

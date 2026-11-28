@@ -41,12 +41,19 @@ function Header(props) {
     const height = product - 20
 
     //會員登出功能
-    $('.irene_member_logout').click(function() {
+    // 2026 修正：改用事件委派綁在 document；原本只綁在掛載當下已存在的元素，
+    // 登入後才出現的登出按鈕點了不會清除 userdata／userId
+    $(document).on('click.ireneLogout', '.irene_member_logout', function() {
       localStorage.removeItem('userdata')
       localStorage.removeItem('userId')
       localStorage.removeItem('cartItem')
+      localStorage.removeItem('selectedCouponId') // 2026 修正：登出時一併清掉選好的折價券
       localStorage.removeItem('hisitem')
-      window.location.replace('http://localhost:3000/memberlogin')
+      // 2026 修正：一併清除伺服器端的登入 session，完成後才跳轉
+      const goLogin = () => window.location.replace('/memberlogin') // 2026 Docker 正式版：改用相對路徑
+      fetch('http://localhost:5500/member/logout', { method: 'POST', credentials: 'include' })
+        .catch(() => {})
+        .then(goLogin)
     })
 
     const handleNavBar = () => {
@@ -89,6 +96,7 @@ function Header(props) {
 
     return ()=>{
       window.removeEventListener('scroll', handleNavBar)
+      $(document).off('click.ireneLogout')
     }
     
   }, [])
@@ -132,7 +140,8 @@ function Header(props) {
       setSearchBlurTime(new Date().getTime())
       setOpenSearch(false)
       inputRef.current.blur()
-      props.history.push(`/search?key=${evt.target.value}`)
+      // 2026 修正：關鍵字含 & 或 # 時網址會被截斷，先編碼
+      props.history.push(`/search?key=${encodeURIComponent(evt.target.value)}`)
     }
   }
 
@@ -152,7 +161,8 @@ function Header(props) {
   }
 
 
-  let memberstate = localStorage.getItem('userdata')
+  // 2026 修正：登入狀態統一以 localStorage 的 userId 判斷（原本桌機版看 userdata、手機版看 userId，兩者可能不一致）
+  let memberstate = localStorage.getItem('userId')
   // console.log('memberstate', memberstate)
   const navbar = (
     <>
@@ -200,7 +210,8 @@ function Header(props) {
           </div>
         </Container>
       </div>
-      <div className='bk-nav-side'>
+      {/* 2026 修正：右側會員／購物車／收藏／登出 icon 收進一張卡片，捲動後才滑入，與頁面內容區隔 */}
+      <div className={`bk-nav-side${scrolled ? ' open' : ''}`}>
         {memberstate ? (
           <>
             <Link to="/memberedit">
@@ -228,8 +239,8 @@ function Header(props) {
               <div className="chin-three-position4 irene_member_logout">
                 <FiLogOut
                   style={{
-                    width: '24px',
-                    height: '24px',
+                    width: '22px',
+                    height: '22px',
                     color: 'black',
                   }}
                 />
@@ -423,13 +434,13 @@ function Header(props) {
           <Link to='/stories'>故事牆</Link>
         </li>
         <li onClick={toggleSideNav}>
-          {localStorage.getItem('userId') 
+          {memberstate 
           ? 
           (<Link to='/memberedit'>會員</Link>) : 
           (<Link to='/memberlogin'>登入</Link>)
           }
         </li>
-        {localStorage.getItem('userId') ? 
+        {memberstate ? 
         (<li onClick={toggleSideNav} className="irene_member_logout">
           <Link to='/memberlogin'>登出</Link>
         </li>)

@@ -7,7 +7,8 @@ a:hover {
 .chin-main {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  // 2026 修正：overflow: hidden 會讓篩選區的 sticky 失效，改用 clip（一樣裁切橫向溢出）
+  overflow-x: clip;
 }
 .chin-section {
   display: flex;
@@ -54,6 +55,12 @@ input[type="checkbox"] {
 .chin-commoditylist {
   margin-right: 17px;
   width: 300px;
+  // 2026 修正：篩選區捲動時固定在畫面上（上方留給黑色導覽列）
+  position: sticky;
+  top: 120px;
+  align-self: flex-start;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
 }
 .chin-slide {
   height: 0;
@@ -216,7 +223,7 @@ input[type="checkbox"] {
   color: white;
   width: 140px;
   height: 40px;
-  margin: 5px 20px 0 0;
+  margin: 5px 12px 0 0; // 2026 修正：靠近排序方式
   padding: 0;
   display: flex;
   justify-content: space-around;
@@ -227,7 +234,8 @@ input[type="checkbox"] {
 }
 .chin-sort-featuredproducts {
   position: relative;
-  width: 200px;
+  // 2026 修正：原本固定 200px 寬、標籤貼右邊，和「比較商品」中間空一大段；改成依內容寬度
+  width: auto;
   margin: 5px 10px 0 0;
 }
 .chin-sort-featuredproducts.active {
@@ -241,8 +249,8 @@ input[type="checkbox"] {
   }
 }
 .chin-sort {
-  position: absolute;
-  right: 0;
+  position: relative; // 2026 修正：放回版面流，外框寬度跟著標籤
+  padding: 0 12px;
   background: #ddd;
   border: none;
   color: $black;
@@ -271,6 +279,9 @@ input[type="checkbox"] {
   visibility: hidden;
   z-index: 3;
   box-shadow: 0 0 8px #a0a0a0;
+  right: 0; // 2026 修正：下拉選單對齊排序鈕右緣
+  padding: 0;
+  margin: 0;
 }
 .chin-featuredproducts li {
   display: flex;
@@ -283,7 +294,7 @@ input[type="checkbox"] {
   height: 40px;
 }
 .chin-featuredproducts li:nth-child(1) {
-  margin-top: 45px;
+  margin-top: 0; // 2026 修正：排序鈕已在版面流中，下拉選單不必再往下推 45px
 }
 .chin-featuredproducts li:hover {
   background: rgb(211, 211, 211);
@@ -320,7 +331,7 @@ input[type="checkbox"] {
   align-items: center;
   padding-left: 20px;
   width: 100%;
-  height: 120px;
+  height: 180px; // 2026 修正：比較列加高（原 120px），右側三顆按鈕才放得下
   border-right: 1px solid #050505;
   position: relative;
 }
@@ -343,26 +354,48 @@ input[type="checkbox"] {
   width: 20px;
   height: 20px;
 }
+// 2026 修正：功能比較／清空／關閉三顆按鈕等高、等距排列，不再被擠出畫面
 .chin-button-compares {
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  gap: 12px;
   width: 250px;
-  height: 120px;
-  padding: 10px 25px;
+  height: 180px;
+  padding: 16px 25px;
+  flex-shrink: 0;
+  button {
+    width: 100%;
+    height: 40px;
+    margin: 0;
+    padding: 0 10px;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  // 功能比較：主要按鈕（黑底）
+  > button:first-child,
+  .chin-com-a button {
+    color: #ffffff;
+    background: #050505;
+    border: 1px solid #050505;
+  }
+  > button:disabled {
+    opacity: 0.45;
+  }
+  // 清空、關閉：次要按鈕（白底黑框）
+  > button:not(:first-child) {
+    color: #050505;
+    background: #ffffff;
+    border: 1px solid #050505;
+  }
 }
 .chin-com-a {
-  width: 188px;
+  display: block;
+  width: 100%;
 }
-.chin-com-a button {
-  width: 188px;
-}
-.chin-button-compares button:nth-child(2) {
-  margin-top: 16px;
-  padding: 1px 10px;
-  width: 188px;
-  height: 80px;
-  background: none;
-  color: #050505;
+// 比較列固定在畫面底部時，列表下方留出同樣高度，最後一列商品與分頁不會被擋住
+.chin-commodity-title:has(.chin-article) {
+  padding-bottom: 200px;
 }
 //------------------------------Commoditycomponents2-------------------------
 .chin-zzzzzzzzzz {
@@ -382,14 +415,41 @@ input[type="checkbox"] {
   transition: 0.5s;
   transform: rotate(0deg);
 }
+// 2026 修正：比較模式卡片改用文字按鈕；已加入的卡片加上外框
 .chin-commodity-item-compare.active {
-  .chin-commodity-item-watch {
-    background: #050505;
-    img {
-      transition: 0.5s;
-      transform: rotate(405deg);
-    }
-  }
+  outline: 3px solid #0dd2c5;
+  outline-offset: -3px;
+}
+.chin-compare-toggle {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  min-width: 140px;
+  height: 38px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: bold;
+  color: #ffffff;
+  background: #0dd2c5;
+  border: 2px solid #0dd2c5;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  z-index: 2;
+}
+.chin-compare-toggle:hover {
+  background: #0bb3a8;
+  border-color: #0bb3a8;
+}
+.chin-compare-toggle.is-added {
+  color: #d6336c;
+  background: #ffffff;
+  border-color: #d6336c;
+}
+.chin-compare-toggle.is-added:hover {
+  color: #ffffff;
+  background: #d6336c;
 }
 .chin-commodity-item-compare {
   cursor: pointer;
@@ -397,7 +457,7 @@ input[type="checkbox"] {
   margin: 20px 20px 20px 21px;
   padding-top: 1px;
   width: 280px;
-  height: 400px;
+  height: 450px; // 2026 修正：比較模式多一列「加入比較」按鈕，不遮住價格
   background: $white;
   transition: 0.3s;
   z-index: 1;
@@ -705,4 +765,75 @@ input[type="checkbox"] {
     opacity: 1;
     transition: 0.3s;
   }
+}
+
+// 2026 修正：篩選區標題列（含重設篩選）
+.chin-filter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 0 12px;
+  margin-bottom: 8px;
+  border-bottom: 2px solid $black;
+  span {
+    font-size: 18px;
+    font-weight: $font-bold;
+    color: $black;
+  }
+  .chin-reset-filter {
+    margin: 0;
+    padding: 4px 12px;
+    font-size: 14px;
+    color: $black;
+    background: #ffffff;
+    border: 1px solid $black;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+}
+// 2026 修正：商品分頁
+.chin-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 10px 15px 40px;
+}
+.chin-pagination-info {
+  font-size: 14px;
+  color: #6b6b6b;
+}
+.chin-pagination-pages {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  button {
+    min-width: 38px;
+    height: 38px;
+    padding: 0 10px;
+    font-size: 15px;
+    color: $black;
+    background: #ffffff;
+    border: 1px solid #cfcfcf;
+    cursor: pointer;
+    &:hover:not(:disabled) {
+      border-color: $black;
+    }
+    &.active {
+      color: #ffffff;
+      background: $black;
+      border-color: $black;
+    }
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+}
+.chin-pagination-gap {
+  padding: 0 4px;
+  color: #6b6b6b;
+}
+// 2026 修正：商品列表下方的「…」圓形按鈕沒有任何功能，改用分頁後隱藏
+.chin-commodity-title > .circle {
+  display: none;
 }

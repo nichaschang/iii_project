@@ -11,9 +11,14 @@ app.use(
   session({
     saveUninitialized: false,
     resave: false,
-    secret: 'whatever123456',
+    // 2026 修正：登入後由 session 記住會員（結帳、查訂單改用這裡的會員，不再相信前端傳來的編號）
+    // secret 改由環境變數設定；有使用就延長期限（rolling），7 天沒使用才需要重新登入
+    secret: process.env.SESSION_SECRET || 'whatever123456',
+    rolling: true,
     cookie: {
-      masAge: 1200000,
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+      httpOnly: true,
+      sameSite: 'lax',
     },
   })
 )
@@ -23,6 +28,7 @@ app.use(
 const whiteList = [
   'http://localhost:3000',
   'http://localhost:3001',
+  'http://localhost:8080', // 2026 Docker 正式版前端（docker-compose.prod.yml）
   'http://127.0.0.1:5500', //vs code
   undefined,
 ]
@@ -47,7 +53,7 @@ app.get('/try-db', (req, res) => {
   let sql = 'SELECT * FROM `user_comment` '
   db.queryAsync(sql).then(r => {
     return res.json(r)
-  })
+  }).catch(err => res.status(500).json({ success: false, error: 'database error' })) // 2026 修正：DB 錯誤回 JSON 500，不讓請求卡住
 })
 
 //test items
@@ -67,6 +73,9 @@ app.use('/home', require(__dirname + '/home'))
 
 //backend
 app.use('/backend', require(__dirname + '/backend'))
+
+// 2026 商品 API 重構：新版 REST 路由（/api/categories、/api/products）
+app.use('/api', require(__dirname + '/products'))
 
 app.use('/public', express.static('./public'))
 
