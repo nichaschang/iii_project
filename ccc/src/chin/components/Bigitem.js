@@ -1,45 +1,35 @@
 import React, { useState, useEffect, useRef } from 'react'
 import Slider from 'react-slick'
 
+// 2026 修正：原本用兩個 react-slick 互相同步（asNavFor），左右鍵與點縮圖時常失效，
+// 點縮圖後整排縮圖也會跟著捲走。改成由一個「目前第幾張」狀態控制主圖與縮圖。
+const VISIBLE_THUMBS = 4
+
 function Bigitem(props) {
-  const [state, setState] = useState({
-    nav1: null,
-    nav2: null,
-  })
-  const slider1 = useRef()
-  const slider2 = useRef()
+  const images = props.data.multiple || []
+  const count = images.length
+  const itemId = props.data.data[0] ? props.data.data[0].itemId : null
+  const [current, setCurrent] = useState(0)
+  const mainSlider = useRef(null)
 
-  let imgUrl = props.data.data[0]
-    ? `/chin-img/images/${props.data.data[0].itemImg}`
-    : ''
-  function SamplePrevArrow(props) {
+  // 換商品時回到第一張
+  useEffect(() => {
+    setCurrent(0)
+    if (mainSlider.current) mainSlider.current.slickGoTo(0, true)
+  }, [itemId])
 
-    const { className, style, onClick } = props
-    return (
-        <img
-          src="/chin-img/chevron-left.svg"
-          className="chin-arr"
-          onClick={onClick}
-        />
-    )
+  const goTo = index => {
+    if (!count) return
+    const next = (index + count) % count
+    setCurrent(next)
+    if (mainSlider.current) mainSlider.current.slickGoTo(next)
   }
-  function SampleNextArrow(props) {
 
-    const { className, style, onClick } = props
-    return (
-        <img
-          src="/chin-img/chevron-right.svg"
-          className="chin-arr2"
-          onClick={onClick}
-        />
-    )
-  }
-  const settingCarousel = {
-    swipeToSlide: true,
-    focusOnSelect: true,
-    nextArrow: <SampleNextArrow />,
-    prevArrow: <SamplePrevArrow />,
-  }
+  // 縮圖一次顯示 4 張，目前這張保持在可見範圍內
+  const start = Math.min(Math.max(current - 1, 0), Math.max(count - VISIBLE_THUMBS, 0))
+  const thumbs = images.slice(start, start + VISIBLE_THUMBS)
+  const src = val => `/chin-img/images/${val.itemName}/${val.multipleImageImg}`
+
   const settingsRWD = {
     dots:true,
     infinite: true,
@@ -48,22 +38,18 @@ function Bigitem(props) {
     slidesToScroll: 1,
     arrows:false,
   };
-  useEffect(() => {
-    setState({ nav1: slider1.current, nav2: slider2.current })
-  }, [])
-  const { nav1, nav2 } = state
   return (
     <>
       <div>
         <div className="chin-sliderRWD">
         <Slider {...settingsRWD}>
-          {props.data.multiple.map((val, ind) => {
+          {images.map((val, ind) => {
                 return (
-                  <div>
+                  <div key={ind}>
                     <img
-                      key={ind}
-                      src={`/chin-img/images/${val.itemName}/${val.multipleImageImg}`}
+                      src={src(val)}
                       className="chin-sm-RWD"
+                      alt=""
                     />
                   </div>
                 )
@@ -73,18 +59,19 @@ function Bigitem(props) {
         <div className='bk-bigitem-wrapper'>
           <div className="chin-bigitem">
             <Slider
-              asNavFor={nav2}
-              ref={slider=>(slider1.current= slider)}
+              ref={mainSlider}
               arrows={false}
-              slidesToShow={props.data.multiple.length === 0 ? 0 : 1}
+              infinite={count > 1}
+              slidesToShow={1}
+              beforeChange={(oldIndex, newIndex) => setCurrent(newIndex)}
             >
-              {props.data.multiple.map((val, ind) => {
+              {images.map((val, ind) => {
                 return (
-                  <div>
+                  <div key={ind}>
                     <img
-                      key={ind}
-                      src={`/chin-img/images/${val.itemName}/${val.multipleImageImg}`}
+                      src={src(val)}
                       className="chin-smallitem-img"
+                      alt={`商品圖 ${ind + 1}`}
                     />
                   </div>
                 )
@@ -92,25 +79,33 @@ function Bigitem(props) {
             </Slider>
           </div>
         </div>
+        {count > 1 ? (
         <div className="chin-smallitem">
-          <Slider
-            asNavFor={nav1}
-            ref={slider=>(slider2.current= slider)}
-            slidesToShow={props.data.multiple.length === 0 ? 0 : 4}
-            {...settingCarousel}>
-            {props.data.multiple.map((val, ind) => {
+          <button type="button" className="chin-arr" aria-label="上一張" onClick={() => goTo(current - 1)}>
+            <img src="/chin-img/chevron-left.svg" alt="" />
+          </button>
+          <div className="chin-thumb-row">
+            {thumbs.map((val, i) => {
+              const index = start + i
               return (
-                <div>
-                  <img
-                    key={ind}
-                    src={`/chin-img/images/${val.itemName}/${val.multipleImageImg}`}
-                    className="chin-smallitem-img"
-                  />
-                </div>
+                <button
+                  type="button"
+                  key={index}
+                  className={`chin-thumb${index === current ? ' active' : ''}`}
+                  aria-label={`第 ${index + 1} 張`}
+                  onClick={() => goTo(index)}
+                >
+                  <img src={src(val)} className="chin-smallitem-img" alt="" />
+                </button>
               )
             })}
-          </Slider>
+          </div>
+          <button type="button" className="chin-arr2" aria-label="下一張" onClick={() => goTo(current + 1)}>
+            <img src="/chin-img/chevron-right.svg" alt="" />
+          </button>
+          <span className="chin-thumb-count">{current + 1} / {count}</span>
         </div>
+        ) : ''}
       </div>
     </>
   )

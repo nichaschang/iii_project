@@ -875,3 +875,53 @@
     gap: 4px;
   }
 }
+
+// 2026 修正：縮圖列改為固定 4 張的按鈕，目前那張加黑框；左右鍵改成 button
+.chin-thumb-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.chin-thumb {
+  padding: 0;
+  background: #ffffff;
+  border: 2px solid transparent;
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.2s, border-color 0.2s;
+}
+.chin-thumb:hover {
+  opacity: 1;
+}
+.chin-thumb.active {
+  border-color: #050505;
+  opacity: 1;
+}
+.chin-thumb .chin-smallitem-img {
+  display: block;
+  width: 92px;
+  height: 92px;
+  margin: 0;
+}
+.chin-smallitem .chin-arr,
+.chin-smallitem .chin-arr2 {
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.chin-smallitem .chin-arr img,
+.chin-smallitem .chin-arr2 img {
+  width: 100%;
+  height: 100%;
+}
+.chin-thumb-count {
+  display: block;
+  margin-top: 8px;
+  text-align: center;
+  font-size: 13px;
+  color: #6b6b6b;
+}
