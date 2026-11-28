@@ -327,7 +327,8 @@ const totalSort=(
       }else{
           //判斷品牌是否相同
           if(judgeCouponCSort==v.itemCategoryId){
-            if(judgeCouponAssignCname==v.name||judgeCouponAssignCname==null){
+            // 2026 修正：品牌欄是 TRIPLEC（平台券）時代表不限品牌，與後端 checkout.js 的規則一致
+            if(judgeCouponAssignCname==v.name||judgeCouponAssignCname==null||judgeCouponAssignCname=='TRIPLEC'){
               disCountItems.push(v)
               //產品總數量
               let productAmount=0

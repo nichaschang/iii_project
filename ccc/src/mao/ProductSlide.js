@@ -89,7 +89,8 @@ function ProductSlide(props) {
 const [sender,setSender]=useState(false)
   const productItem = props.getRANDitemid.map((v, i) => {
     let mbLike = false
-    if(props.MyFavorite.findIndex((val)=>val.itemId === v.itemId) > 0 ){
+    // 2026 修正：findIndex 找到第一筆時回傳 0，原本 > 0 會讓收藏清單第一個商品顯示成未收藏
+    if(props.MyFavorite.findIndex((val)=>val.itemId === v.itemId) >= 0 ){
       mbLike = true
     }
     return (
