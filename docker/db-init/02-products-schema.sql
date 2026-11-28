@@ -3,6 +3,8 @@
 -- 舊程式（購物車、訂單、後台）不受影響。新欄位由 MySQL 自動從舊欄位計算，寫入時不必另外處理。
 -- 第一次啟動 db 容器時會在 01-import-triplec.sh 之後自動執行；已存在的資料庫可手動執行一次。
 
+-- 初始化時 mysql 用戶端預設不是 UTF-8，不設定的話中文分類名稱會對不上，所有商品的 categoryId 都會是 NULL
+SET NAMES utf8mb4;
 USE `triplec`;
 
 -- 分類表：id 與優惠券 coupon_rule.cpr_object 的 1～4 相同，slug 用於網址與 API
