@@ -48,7 +48,8 @@ function Header(props) {
       localStorage.removeItem('userId')
       localStorage.removeItem('cartItem')
       localStorage.removeItem('hisitem')
-      window.location.replace('http://localhost:3000/memberlogin')
+      // 2026 Docker 正式版：改用相對路徑
+      window.location.replace('/memberlogin')
     })
 
     const handleNavBar = () => {

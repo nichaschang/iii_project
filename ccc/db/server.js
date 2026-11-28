@@ -23,6 +23,7 @@ app.use(
 const whiteList = [
   'http://localhost:3000',
   'http://localhost:3001',
+  'http://localhost:8080', // 2026 Docker 正式版前端（docker-compose.prod.yml）
   'http://127.0.0.1:5500', //vs code
   undefined,
 ]

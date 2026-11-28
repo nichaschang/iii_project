@@ -7,33 +7,80 @@
 
 | 層 | 技術 | 位置 |
 |---|---|---|
-| 前端 | React 16、Redux（thunk）、React Router、react-bootstrap、Sass | `ccc/src`，port 3000 |
+| 前端 | React 16、Redux（thunk）、React Router、react-bootstrap、Sass | `ccc/src`，開發版 port 3000／正式版 port 8080（nginx） |
 | 後端 | Express、mysql2（連線池）、multer、express-session | `ccc/db`，入口 `server.js`，port 5500 |
 | 資料庫 | MySQL 8.0（Docker），初始資料 `ccc/db/報告版.sql` | port 3306 |
 
 ```
-瀏覽器 ──► web（CRA 開發伺服器 :3000）
-   │
-   └─ fetch ─► api（Express :5500）──► db（MySQL 8 :3306）
+開發版：瀏覽器 ──► web（React 開發伺服器 :3000）
+正式版：瀏覽器 ──► web（nginx :8080，靜態檔＋ccc/public 圖片）
+           │
+           └─ fetch ─► api（Express :5500）──► db（MySQL 8）
 ```
 
 ## 用 Docker 啟動
 
-需要 Docker（Docker Desktop 或 OrbStack）。
+只需要安裝 Docker（Docker Desktop 或 OrbStack），不用再裝 XAMPP、MySQL 或 Node。
+
+> 2020 年的原始版（v1.0.0）是用 XAMPP 的 MariaDB、手動 `node server.js` 與 `npm start` 啟動；從 v1.1.0 起改用 Docker。
+
+專案提供兩套設定，用途不同、不能同時開（都使用 5500 port）：
+
+| | 開發版 | 正式版 |
+|---|---|---|
+| 設定檔 | `docker-compose.yml` | `docker-compose.prod.yml` |
+| 網站 | http://localhost:3000 | http://localhost:8080 |
+| 前端 | React 開發伺服器，存檔自動更新 | 打包成靜態檔，由 nginx 提供 |
+| 後端 | 程式碼掛載進容器，改完 `restart api` | 程式碼包進映像，改完要重新建置 |
+| 資料庫 | `iii_project_triplec-db-data` | `triplec-prod_db-data`（與開發版分開） |
+| 適合 | 寫程式、除錯 | 展示、確認打包後的效果 |
+
+### 第一次準備
 
 ```bash
-cp .env.example .env   # 填入資料庫密碼
+cp .env.example .env
 ```
+
+打開 `.env` 填入資料庫密碼（`DB_PASSWORD`、`DB_ROOT_PASSWORD`）。兩套設定共用這個檔案。
+
+### 開發版
 
 ```bash
 docker compose up -d --build
 ```
 
-- 網站：http://localhost:3000
-- API：http://localhost:5500
-- 第一次啟動時 db 會自動匯入初始資料（把 2020 年 MariaDB 的語法轉成 MySQL 8 可用）。
-- 前後端程式碼都掛載進容器：前端存檔會熱重載；改後端後執行 `docker compose restart api`。
-- 清空資料庫重新匯入：`docker compose down -v` 後再 `up`。
+- 網站 http://localhost:3000、API http://localhost:5500、資料庫 localhost:3306。
+- 第一次啟動時自動匯入初始資料（並把 2020 年 MariaDB 的語法轉成 MySQL 8 可用），接著建立商品分類欄位。
+- 前端存檔會自動更新；改後端後執行 `docker compose restart api`。
+- 停止：`docker compose down`；清空資料庫重新匯入：`docker compose down -v` 後再 `up`。
+
+### 正式版
+
+```bash
+docker compose down
+```
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+- 網站 http://localhost:8080、API http://localhost:5500；資料庫不對外開 port。
+- 第一次建置要安裝套件並打包前端，約需數分鐘；之後改了程式要再加 `--build` 重新建置。
+- 商品與故事圖片不放進映像，nginx 直接讀 `ccc/public`；上傳的檔案也寫回這個資料夾。
+- 容器當掉或電腦重開機後會自動重新啟動。
+- 停止：`docker compose -f docker-compose.prod.yml down`；清空資料庫：加上 `-v`。
+
+### 相關檔案
+
+| 檔案 | 用途 |
+|---|---|
+| `docker-compose.yml` | 開發版：db、api、web（熱重載） |
+| `docker-compose.prod.yml` | 正式版：db、api、web（nginx） |
+| `docker/node.Dockerfile` | 開發版的 Node 環境 |
+| `docker/prod.Dockerfile` | 正式版映像（`web`：打包＋nginx；`api`：Express） |
+| `docker/nginx.conf` | 正式版前端：靜態檔、圖片、React Router 網址 |
+| `docker/db-init/` | 第一次建立資料庫時執行：匯入資料、建立商品分類欄位 |
+| `.env.example` | 環境變數範本 |
 
 ## 商品 API（2026 重構）
 
@@ -85,10 +132,11 @@ docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < docker
 
 ## 版本管理
 
-目前版本：**v2.0.0**。每個版本改了什麼寫在 [CHANGELOG.md](CHANGELOG.md)，git 上也有同名 tag。
+目前版本：**v2.1.0**。每個版本改了什麼寫在 [CHANGELOG.md](CHANGELOG.md)，git 上也有同名 tag。
 
 | 版本 | 內容 |
 |---|---|
+| v2.1.0 | Docker 正式版（nginx，http://localhost:8080） |
 | v2.0.0 | 商品分類 API 重構（`/api/products`），舊分類路由移除 |
 | v1.4.0 | 商品頁與分類頁介面調整、發表評論 |
 | v1.3.0 | 全模組錯誤修正、README |

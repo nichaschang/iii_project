@@ -1,0 +1,89 @@
+# tripleC 正式版（本機部署）
+#
+# 與 docker-compose.yml（開發版，熱重載）的差別：
+#   - 前端先打包成靜態檔，由 nginx 提供 → http://localhost:8080
+#   - 後端與前端程式碼都包進映像，改程式要重新建置（--build）
+#   - 資料庫使用獨立的 volume（triplec-prod_db-data），不影響開發版的資料
+#   - 容器當掉或電腦重開後自動重新啟動
+#
+# 啟動（先停開發版，兩者都用 5500 port）：
+#   docker compose down
+#   docker compose -f docker-compose.prod.yml up -d --build
+# 停止：               docker compose -f docker-compose.prod.yml down
+# 清掉資料庫重新匯入：   docker compose -f docker-compose.prod.yml down -v
+#
+# 帳密一樣從同資料夾的 .env 讀取（範本見 .env.example）。
+
+name: triplec-prod
+
+services:
+  # ---------- 資料庫：MySQL 8 ----------
+  db:
+    image: mysql:8.0
+    container_name: triplec-prod-db
+    restart: unless-stopped
+    command:
+      - --sql-mode=                         # 寬鬆模式：相容原本 XAMPP MariaDB 的行為
+      - --lower-case-table-names=1          # 程式用 storyLikes 等大小寫混用的表名
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-triplec}
+      MYSQL_USER: ${DB_USER:-test}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    # 不對外開 port：只有 api 容器需要連資料庫
+    volumes:
+      - ./ccc/db/報告版.sql:/seed/triplec.sql:ro
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro   # 第一次啟動時匯入資料並建立商品分類欄位
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # ---------- 後端：Express API ----------
+  api:
+    build:
+      context: .
+      dockerfile: docker/prod.Dockerfile
+      target: api
+    image: triplec-prod-api
+    container_name: triplec-prod-api
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_USER: ${DB_USER:-test}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME:-triplec}
+    ports:
+      - "5500:5500"                         # 前端程式寫死 localhost:5500，所以對外必須是 5500
+    volumes:
+      # 上傳的檔案直接寫回專案資料夾，前端 nginx 也讀同一個資料夾，上傳後立即看得到
+      - ./ccc/public:/app/ccc/public        # 故事圖片 biki-img/editor-uploads、優惠券圖片 img/vendors
+      - ./ccc/db/public:/app/ccc/db/public  # 後台上傳（/public/backend）
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # ---------- 前端：nginx ----------
+  web:
+    build:
+      context: .
+      dockerfile: docker/prod.Dockerfile
+      target: web
+    image: triplec-prod-web
+    container_name: triplec-prod-web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./ccc/public:/srv/public:ro         # 商品、故事、優惠券圖片（不放進映像）
+    depends_on:
+      - api
+
+volumes:
+  db-data:

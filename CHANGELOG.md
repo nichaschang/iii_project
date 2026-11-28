@@ -14,6 +14,20 @@
 
 ---
 
+## [2.1.0] - 2026-11-28　Docker 正式版（本機部署）
+
+### 新增
+- `docker-compose.prod.yml`：正式版一次啟動資料庫、API、前端；網站在 http://localhost:8080，容器當掉或重開機後自動重新啟動，資料庫使用獨立的 volume。
+- `docker/prod.Dockerfile`：`web`（React 打包後由 nginx 提供）與 `api`（只含後端）兩個映像；`docker/prod.Dockerfile.dockerignore` 控制送進建置的檔案。
+- `docker/nginx.conf`：提供打包後的檔案；圖片直接讀取掛載的 `ccc/public`（不放進映像，上傳後立即看得到）；其他網址交給 React Router。
+
+### 變更
+- 登入、註冊後與登出的跳轉改用相對路徑（原本寫死 `http://localhost:3000`），開發版與正式版都適用。
+- API 的 CORS 白名單加入 `http://localhost:8080`。
+- README 的啟動說明改寫為開發版／正式版對照；`ccc/README.md` 改為指向根目錄 README。
+
+---
+
 ## [2.0.0] - 2026-11-28　商品分類 API 重構
 
 ### ⚠ 不相容
@@ -111,6 +125,7 @@
 
 - 資策會團體專題 tripleC 3C 電商平台：會員、商品與比較、購物車結帳、優惠券、故事社群、後台 API。
 
+[2.1.0]: https://github.com/nichaschang/iii_project/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/nichaschang/iii_project/compare/v1.4.0...v2.0.0
 [1.4.0]: https://github.com/nichaschang/iii_project/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/nichaschang/iii_project/compare/v1.2.1...v1.3.0

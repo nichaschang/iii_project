@@ -57,7 +57,8 @@ export const userRegisterAsync = (userData, callback) => {
     callback()
     localStorage.setItem('userdata', JSON.stringify(userData))
     localStorage.setItem('userId', JSON.stringify(data.result.insertId))
-    window.location = `http://localhost:3000/memberedit/${userData.username}`
+    // 2026 Docker 正式版：改用相對路徑，開發版（3000）與正式版（8080）都適用
+    window.location = `/memberedit/${userData.username}`
   }
 }
 
@@ -106,7 +107,8 @@ export const userLoginAsync = (userData, callback) => {
     // 2026 修正：localStorage 只存帳號與會員 ID，不再存明碼密碼
     localStorage.setItem('userdata', JSON.stringify({ username: data.member.Account }))
     localStorage.setItem('userId', data.member.ID)
-    window.location = `http://localhost:3000/memberedit/${data.member.Account}`
+    // 2026 Docker 正式版：改用相對路徑
+    window.location = `/memberedit/${data.member.Account}`
   }
 }
 
