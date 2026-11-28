@@ -59,7 +59,7 @@
   position: absolute;
   z-index: 1;
   top: 45%;
-  left: -6%;
+  left: -56px; // 2026 修正：箭頭離縮圖遠一點（原本 -6% 幾乎貼著圖片）
   margin: 4px 0 0 4px;
   width: 40px;
   height: 40px;
@@ -68,7 +68,7 @@
   position: absolute;
   z-index: 1;
   top: 45%;
-  right: -6%;
+  right: -56px; // 2026 修正：同上
   margin: 4px 0 0 5px;
   width: 40px;
   height: 40px;
@@ -184,7 +184,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
-  margin-bottom: 16px;
+  margin-bottom: 40px; // 2026 修正：與購物車按鈕拉開距離（原本 16px）
 }
 .chin-favourite {
   background: #ffffff;
