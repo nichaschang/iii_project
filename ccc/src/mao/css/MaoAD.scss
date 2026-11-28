@@ -1,45 +1,86 @@
 @import '../../css/variables.scss';
 
-.Mao-buyerLine {
-  width: 70%;
-  position: relative;
-  margin: 0 40px;
+// 購物流程步驟條（2026 改寫：寬度隨畫面縮放）
+.Mao-steps {
   display: flex;
-  justify-content: space-between;
+  list-style: none;
+  width: 100%;
+  max-width: 720px;
+  margin: 40px auto 0;
+  padding: 0 20px;
+  box-sizing: border-box;
 }
-
-.Mao-circle {
+.Mao-step {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  // 步驟之間的連接線：從上一個圓圈中心連到這個圓圈中心
+  & + &::before {
+    content: '';
+    position: absolute;
+    top: 21px;
+    right: 50%;
+    width: 100%;
+    height: 3px;
+    background: #ccc;
+    z-index: 0;
+  }
+  &.is-done + &::before,
+  &.is-current::before {
+    background: $black;
+  }
+}
+.Mao-step-circle {
+  position: relative;
+  z-index: 1;
   display: flex;
   justify-content: center;
   align-items: center;
-  font-size: 18px;
-  font-weight: bold;
-  width: 50px;
-  height: 50px;
-  background: $blue;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  margin: 0px 100px;
+  background: #ccc;
+  color: $white;
+  font-size: 17px;
+  font-weight: bold;
 }
-.Mao-line-color-blue {
-  background: $blue;
+.Mao-step-label {
+  margin-top: 10px;
+  font-size: 15px;
+  color: #888;
+  white-space: nowrap;
 }
-.Mao-line-color-grey {
-  background: $grey;
-}
-.Mao-line {
-  position: absolute;
-  width: 70%;
-  height: 3px;
-  top: 50%;
-  left: 15%;
+.Mao-step.is-done .Mao-step-circle {
   background: $black;
-  z-index: -1;
+}
+.Mao-step.is-current {
+  .Mao-step-circle {
+    background: $blue;
+    box-shadow: 0 0 0 5px rgba(10, 195, 174, 0.2);
+  }
+  .Mao-step-label {
+    color: $black;
+    font-weight: bold;
+  }
 }
 
-.Mao-buyerLine-info {
-  display: flex;
-  list-style-type: none;
-}
-.Mao-buyerLine-info li {
-  margin: 15px 100px 10px 130px;
+@media (max-width: 640px) {
+  .Mao-steps {
+    margin-top: 24px;
+    padding: 0 8px;
+  }
+  .Mao-step-circle {
+    width: 36px;
+    height: 36px;
+    font-size: 15px;
+  }
+  .Mao-step + .Mao-step::before {
+    top: 17px;
+  }
+  .Mao-step-label {
+    font-size: 13px;
+  }
 }

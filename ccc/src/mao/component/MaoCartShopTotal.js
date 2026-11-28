@@ -243,12 +243,12 @@ const NofixedDisplay = (
         </p>
         <div className="Mao-total-box-title-info">
           <div>
-            <b>運費</b>
-            <span className="float-right">{money(quote ? quote.shipCost : shipping)}</span>
-          </div>
-          <div>
             <b>小計金額</b>
             <span className="float-right">{money(quote ? quote.subtotal : props.sTotal)}</span>
+          </div>
+          <div>
+            <b>運費</b>
+            <span className="float-right">{money(quote ? quote.shipCost : shipping)}</span>
           </div>
           <div>
             <b>活動折扣</b>

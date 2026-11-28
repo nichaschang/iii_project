@@ -14,7 +14,8 @@ function getMonth() {
     let yearBox = []
     let MinDate = new Date()
     let year = MinDate.getFullYear()
-    for (let i = year - 3; i <= year + 3; i++) {
+    // 2026 修正：信用卡有效期限從今年開始（原本從三年前開始，預設選到已過期的年份）
+    for (let i = year; i <= year + 10; i++) {
       yearBox.push(<option value={i}>{i}</option>)
     }
     return yearBox
