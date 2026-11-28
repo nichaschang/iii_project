@@ -21,7 +21,7 @@ function Collection(props){
     return(
     <>
         <div className={
-            props.theme === 'white' ? "bk-collection mt-5 " + props.theme : "bk-collection " + props.theme
+            "bk-collection " + props.theme // 2026 修正：白色區塊原本多一個 mt-5，在黑色精選區下方露出一條灰縫
         }>
             <div className="bottom">
                 <Parallax strength={300} bgImage={props.bg} style={{height: '100%'}}>

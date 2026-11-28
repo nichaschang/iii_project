@@ -70,11 +70,12 @@ function App() {
     <ScrollToTop />
       <>
         <Header />
+        {/* 2026 修正：首頁不輸出下面的 Container（原本是空的，但 margin-top 30px 會在首頁最後一區與頁尾之間留下一條灰縫） */}
         <Switch>
           <Route exact path="/">
             <Home />
           </Route>
-        </Switch>
+          <Route>
         <Container style={{marginTop: '30px'}}>
           <Switch>
             {/*----------------------chin---------------------*/}
@@ -163,6 +164,8 @@ function App() {
             </Route>
           </Switch>
         </Container>
+          </Route>
+        </Switch>
         <Footer />
       </>
     </Router>
