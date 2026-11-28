@@ -21,6 +21,7 @@ import { bindActionCreators } from 'redux'
 import { formServerItemsData, ResetListItemName,ResetListItemNameCom,ItemscompareNo } from './actions/itemsActions'
 
 import {fromServerMbLikeData} from '../stacey/actions/couponAction'
+import { filterItems } from './utils/chinUtils' // 2026 修正：共用篩選
 
 
 function Headset(props) {
@@ -43,17 +44,10 @@ function Headset(props) {
     return ()=> props.ResetListItemName()
   }, [])
 
-  const itemlist = props.data.map((val, ind) => {
-    //判斷是否我的最愛
-    let mbLike = false
-    if(props.mbLikeData.findIndex((v)=>v.itemId === val.itemId) > -1 ){
-      mbLike = true
-    }
-    if (props.headset.indexOf(val.name) > -1) {
-      return <Commoditycomponents key={val.itemId} data={val} arrIndex={ind} mbLike={mbLike}/>
-    }
-  })
-  const allitemlist = props.data.map((val, ind) => {
+  // 2026 修正：品牌與價格篩選改為同時套用（AND），價格用數字比較；比較模式也套用同樣的篩選
+  const filteredData = filterItems(props.data, props.headset, props.ItemPrice, props.ItemPrice2)
+
+  const itemlist = filteredData.map((val, ind) => {
     //判斷是否我的最愛
     let mbLike = false
     if(props.mbLikeData.findIndex((v)=>v.itemId === val.itemId) > -1 ){
@@ -61,19 +55,9 @@ function Headset(props) {
     }
     return <Commoditycomponents key={val.itemId} data={val} arrIndex={ind} mbLike={mbLike}/>
   })
-  const commodityItems = props.data.map((val, ind) => {
-    if (props.headset.indexOf(val.name) > -1) {
-      return <Commoditycomponents2 key={val.itemId} data={val} arrIndex={ind} delitems={delitems} sendx={v=>{setDelitems(v)}}/>
-    }
-  })
-  const allcommodityItems = props.data.map((val, ind) => {
+
+  const commodityItems = filteredData.map((val, ind) => {
     return <Commoditycomponents2 key={val.itemId} data={val} arrIndex={ind} delitems={delitems} sendx={v=>{setDelitems(v)}}/>
-  })
-  const ItemPrice = props.data.map((val,ind)=>{
-    if(props.ItemPrice.itemPrice < val.itemPrice || props.ItemPrice2.itemPrice2 > val.itemPrice){
-        // console.log(val)
-      return <Commoditycomponents key={val.itemId} data={val} arrIndex={ind} />
-    }
   })
 
 
@@ -94,15 +78,8 @@ function Headset(props) {
               }}
             />
             <div className="chin-commodity">
-            {commodityPrice?ItemPrice:commodity
-                  ? 
-                  props.headset.length
-                  ? commodityItems
-                  : allcommodityItems
-                  : 
-                  props.headset.length
-                  ? itemlist
-                  : allitemlist}
+            {/* 2026 修正：統一使用篩選後的清單，沒有結果時顯示提示 */}
+              {filteredData.length === 0 && props.data.length > 0 ? <p className="chin-no-result">沒有符合條件的商品</p> : commodity ? commodityItems : itemlist}
               {/* {commodity
                 ? props.headset.length
                   ? commodityItems
@@ -116,7 +93,7 @@ function Headset(props) {
                 <div className="chin-itemcompares">
                 {props.compare.map((val,ind)=>{
                   return(
-                      <div className="chin-compares">
+                      <div className="chin-compares" key={val.itemId}>
                         <img src="./chin-img/x.svg" className="chin-x" onClick={()=>{
                                                                                 props.ItemscompareNo(false,val,props.compare)
                                                                                 setDelitems(val.itemId)
@@ -129,7 +106,10 @@ function Headset(props) {
                 </div>
                 <div className="chin-button-compares">{props.compare.length>1?
                   <Link to="/Comparepagesheadset" className="chin-com-a"><button>功能比較</button></Link>:
-                    <Link to="/Comparepagesheadset" className="chin-com-a"><button disabled='true' style={{cursor:"no-drop"}}>功能比較</button></Link>}
+                    // 2026 修正：少於 2 件時不包 Link，避免點到仍跳到空的比較頁
+                    <button disabled style={{cursor:"no-drop"}}>功能比較</button>}
+                    {/* 2026 修正：可一鍵清空比較清單 */}
+                    <button onClick={()=>{props.ResetListItemNameCom()}}>清空</button>
                     <button onClick={()=>{setCommdity(!commodity)
                                         props.ResetListItemNameCom()}}>關閉</button>
                 </div>

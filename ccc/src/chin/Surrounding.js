@@ -21,6 +21,7 @@ import { bindActionCreators } from 'redux'
 import { formServerItemsData, ResetListItemName } from './actions/itemsActions'
 
 import {fromServerMbLikeData} from '../stacey/actions/couponAction'
+import { filterItems } from './utils/chinUtils' // 2026 修正：共用篩選
 
 
 function Surrounding(props) {
@@ -46,35 +47,20 @@ function Surrounding(props) {
 
 
   const [commodity, setCommdity] = useState(false)
-  const itemlist = props.data.map((val, ind) => {
-    let mbLike = false
-    if(props.mbLikeData.findIndex((v)=>v.itemId === val.itemId) > -1 ){
-      mbLike = true
-    }
-    if (props.surrounding.indexOf(val.name) > -1) {
-      return <Commoditycomponents key={val.itemId} data={val} arrIndex={ind} mbLike={mbLike}/>
-    }
-  })
-  const allitemlist = props.data.map((val, ind) => {
+  // 2026 修正：品牌與價格篩選改為同時套用（AND），價格用數字比較；比較模式也套用同樣的篩選
+  const filteredData = filterItems(props.data, props.surrounding, props.ItemPrice, props.ItemPrice2)
+
+  const itemlist = filteredData.map((val, ind) => {
+    //判斷是否我的最愛
     let mbLike = false
     if(props.mbLikeData.findIndex((v)=>v.itemId === val.itemId) > -1 ){
       mbLike = true
     }
     return <Commoditycomponents key={val.itemId} data={val} arrIndex={ind} mbLike={mbLike}/>
   })
-  const commodityItems = props.data.map((val, ind) => {
-    if (props.surrounding.indexOf(val.name) > -1) {
-      return <Commoditycomponents2 key={val.itemId} data={val} arrIndex={ind} />
-    }
-  })
-  const allcommodityItems = props.data.map((val, ind) => {
-    return <Commoditycomponents2 key={val.itemId} data={val} arrIndex={ind} />
-  })
-  const ItemPrice = props.data.map((val,ind)=>{
-    if(props.ItemPrice.itemPrice < val.itemPrice || props.ItemPrice2.itemPrice2 > val.itemPrice){
-        // console.log(val)
-      return <Commoditycomponents key={val.itemId} data={val} arrIndex={ind} />
-    }
+
+  const commodityItems = filteredData.map((val, ind) => {
+    return <Commoditycomponents2 key={val.itemId} data={val} arrIndex={ind}/>
   })
 
   return (
@@ -94,15 +80,8 @@ function Surrounding(props) {
               }}
             />
             <div className="chin-commodity">
-            {commodityPrice?ItemPrice:commodity
-                  ? 
-                  props.surrounding.length
-                  ? commodityItems
-                  : allcommodityItems
-                  : 
-                  props.surrounding.length
-                  ? itemlist
-                  : allitemlist}
+            {/* 2026 修正：統一使用篩選後的清單，沒有結果時顯示提示 */}
+              {filteredData.length === 0 && props.data.length > 0 ? <p className="chin-no-result">沒有符合條件的商品</p> : commodity ? commodityItems : itemlist}
               {/* {commodity
                 ? props.surrounding.length
                   ? commodityItems

@@ -68,6 +68,9 @@ export const getListitemPrice = (state = [], action) => {
   switch (action.type) {
     case 'ITEMPRICE_VALUE':
       return action.value
+    // 2026 修正：重設價格時最低價也要清掉（原本只清最高價）
+    case 'ITEMPRICE_RESETCOM':
+      return []
     default:
       return state
   }

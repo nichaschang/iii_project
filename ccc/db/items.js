@@ -42,10 +42,21 @@ router.get('/surrounding', (req, res)=>{
 })
 router.get('/commidty/:itemId?',(req,res)=>{
     // res.json(req.params);
-    let sql='SELECT * FROM `items` WHERE `itemId` = ?'
+    // 2026 修正：itemId 必須是正整數，否則直接回 404 與空陣列（前端顯示「找不到商品」）
+    if(!/^\d+$/.test(req.params.itemId || '')){
+        return res.status(404).json([])
+    }
+    // 2026 修正：評分改由 useritem 評論平均計算（ratingAvg / ratingCount），不再寫死 5.0
+    let sql='SELECT i.*, (SELECT ROUND(AVG(u.`rank`),1) FROM `useritem` u WHERE u.`productId` = i.`itemId`) AS ratingAvg, (SELECT COUNT(*) FROM `useritem` u WHERE u.`productId` = i.`itemId`) AS ratingCount FROM `items` i WHERE i.`itemId` = ?'
     db.queryAsync(sql,[req.params.itemId])
     .then(r=>{
+        // 2026 修正：查無商品回 404
+        if(r.length === 0) return res.status(404).json([])
         return res.json(r)
+    })
+    .catch(err=>{
+        console.log(err)
+        return res.status(500).json([])
     })
 })
 router.get('/multiple_images/:itemId?',(req,res)=>{

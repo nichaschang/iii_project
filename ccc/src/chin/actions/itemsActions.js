@@ -1,4 +1,5 @@
 //---------------------------------------------------------------------------chin商品列表 ---------------------------------------
+import { parsePrice } from '../utils/chinUtils' // 2026 修正：價格轉數字
 //回傳showItems
 export const showItems = val => {
   return { type: 'SHOW_ITEMS', value: val }
@@ -68,47 +69,35 @@ export const multiple_imagesItemId = val => {
   }
 }
 //-------------商品排序-------------//
+// 2026 修正：itemPrice/itemQty 是字串，改成數字比較；先複製陣列再排序，不直接改 store 裡的陣列
 export const PriceHightToLow = val => {
   return dispatch => {
-    val.sort(function(a, b) {
-      return a.itemPrice < b.itemPrice ? 1 : -1
-    })
-    dispatch(showItems([...val]))
+    dispatch(showItems([...val].sort((a, b) => parsePrice(b.itemPrice) - parsePrice(a.itemPrice))))
   }
 }
 
 export const PriceLowToHight = val => {
   return dispatch => {
-    val.sort(function(a, b) {
-      return a.itemPrice > b.itemPrice ? 1 : -1
-    })
-    dispatch(showItems([...val]))
+    dispatch(showItems([...val].sort((a, b) => parsePrice(a.itemPrice) - parsePrice(b.itemPrice))))
   }
 }
 
+// 2026 修正：items 表沒有 created_at，「最新商品」改用 itemId 由大到小
 export const NewTimeSort = val => {
   return dispatch => {
-    val.sort(function(a, b) {
-      return a.created_at > b.created_at ? 1 : -1
-    })
-    dispatch(showItems([...val]))
+    dispatch(showItems([...val].sort((a, b) => b.itemId - a.itemId)))
   }
 }
 //itemQty商品數量
 export const HotItemsSort = val => {
   return dispatch => {
-    val.sort(function(a, b) {
-      return a.itemQty > b.itemQty ? 1 : -1
-    })
-    dispatch(showItems([...val]))
+    // 2026 修正：數字比較（原本字串比較 "965" > "1000"）
+    dispatch(showItems([...val].sort((a, b) => Number(a.itemQty) - Number(b.itemQty))))
   }
 }
 export const AllItemsSort = val => {
   return dispatch => {
-    val.sort(function(a, b) {
-      return a.itemId > b.itemId ? 1 : -1
-    })
-    dispatch(showItems([...val]))
+    dispatch(showItems([...val].sort((a, b) => a.itemId - b.itemId)))
   }
 }
 
@@ -116,16 +105,11 @@ export const AllItemsSort = val => {
 
 export const ListItemName = (obj, val) => {
   if (obj.isChecked) {
-    return { type: 'ITEMNAME_VALUE', value: [obj.name, ...val] }
+    // 2026 修正：避免重複加入同一品牌
+    return { type: 'ITEMNAME_VALUE', value: [obj.name, ...val.filter(v => v !== obj.name)] }
   } else {
-    let ind = val.indexOf(obj.name)
-    val.splice(ind, 1)
-    let newList = val.map((val, ind) => {
-      if (val !== obj.name) {
-        return val
-      }
-    })
-    return { type: 'ITEMNAME_VALUE', value: newList }
+    // 2026 修正：不直接 splice store 陣列，也不留下 undefined 項目
+    return { type: 'ITEMNAME_VALUE', value: val.filter(v => v !== obj.name) }
   }
 }
 
@@ -161,10 +145,16 @@ export const ItemscompareNo = (val, product, data) => {
   let newData = [...data]
   return dispatch => {
     if (val == true) {
-      if(newData.length<4){
+      // 2026 修正：比較清單只保留同分類商品；換分類時從這個商品重新開始
+      if (newData.length && newData[0].itemCategoryId !== product.itemCategoryId) {
+        newData = [product]
+      } else if (pIdBox.indexOf(product.itemId) > -1) {
+        // 2026 修正：已在清單內就不重複加入
+        return false
+      } else if(newData.length<4){
         newData.push(product)
       }else{
-         newData=data
+         return false
       }
     } else if (val == false) {
       let delIndex = pIdBox.findIndex(e => e == product.itemId)

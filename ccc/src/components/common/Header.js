@@ -135,7 +135,8 @@ function Header(props) {
       setSearchBlurTime(new Date().getTime())
       setOpenSearch(false)
       inputRef.current.blur()
-      props.history.push(`/search?key=${evt.target.value}`)
+      // 2026 修正：關鍵字含 & 或 # 時網址會被截斷，先編碼
+      props.history.push(`/search?key=${encodeURIComponent(evt.target.value)}`)
     }
   }
 

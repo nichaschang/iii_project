@@ -27,9 +27,14 @@ function Commidty(props) {
   const mb_id = localStorage.getItem('userId') ? localStorage.getItem('userId') : 0
 
   let mbLike = false
+  // 2026 修正：記錄載入狀態，查無商品時顯示「找不到商品」而不是空白／錯誤
+  const [status, setStatus] = useState('loading')
 
   useEffect(() => {
-    props.commidtyItemId(itemId)
+    setStatus('loading')
+    Promise.resolve(props.commidtyItemId(itemId))
+      .then(() => setStatus('done'))
+      .catch(() => setStatus('done'))
 
     props.multiple_imagesItemId(itemId)
     if(mb_id) {
@@ -44,6 +49,23 @@ function Commidty(props) {
     }
   }
 
+
+  // 2026 修正：store 內可能還是上一個商品，確認 itemId 相符才算找到
+  const found = props.data[0] && String(props.data[0].itemId) === String(itemId)
+  if (status === 'loading' && !found) {
+    return <main><div className="chin-productdetails"><p>載入中…</p></div></main>
+  }
+  if (!found) {
+    return (
+      <main>
+        <div className="chin-productdetails" style={{flexDirection:'column',alignItems:'center',padding:'80px 0'}}>
+          <h3>404 找不到商品</h3>
+          <p>這個商品不存在或已下架。</p>
+          <Link to="/">回首頁</Link>
+        </div>
+      </main>
+    )
+  }
 
   return (
     <>

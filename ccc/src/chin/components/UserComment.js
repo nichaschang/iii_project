@@ -46,7 +46,13 @@ const Rank = props.UserData.map((v,i)=>{
 
 useEffect(()=>{
   props.formServerUsersData(itemId)
-  },[])
+  // 2026 修正：切換到另一個商品（itemId 改變）時重新抓評論
+  },[itemId])
+
+// 2026 修正：平均分數由評論資料計算，不再寫死 5.0
+const rankAvg = props.UserData.length
+  ? props.UserData.reduce((sum, v) => sum + Number(v.rank || 0), 0) / props.UserData.length
+  : 0
 
 
     return(
@@ -56,12 +62,11 @@ useEffect(()=>{
         <div className="chin-usercomment">
           <div className="chin-fractionalstars">
             <div className="chin-fractional">
-              <p>5.0</p>
-              <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-              <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-              <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-              <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
-              <IoIosStar style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
+              {/* 2026 修正：顯示實際平均分數與對應星數 */}
+              <p>{rankAvg.toFixed(1)}</p>
+              {[1,2,3,4,5].map(n => n <= Math.round(rankAvg)
+                ? <IoIosStar key={n} style={{width:'25px',height:'25px',color:'#FFDD00'}}/>
+                : <IoIosStarOutline key={n} style={{width:'25px',height:'25px'}}/>)}
               <p>{props.UserData.length}則評論</p>
             </div>
             <div className="chin-commentstars">

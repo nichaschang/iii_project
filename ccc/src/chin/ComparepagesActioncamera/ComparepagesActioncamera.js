@@ -5,6 +5,7 @@ import {
     Link,
     Switch,
     withRouter,
+    Redirect,
   } from 'react-router-dom'
 import '../chin-css/comparepages.scss'
 import '../../css/main.css'
@@ -21,6 +22,10 @@ import {
 
 function ComparepagesHeadset(props){
   
+// 2026 修正：比較清單不足 2 件或不是本分類（例如直接輸入網址、重新整理）時導回分類頁
+if (props.compare.length < 2 || props.compare.some(v => v.itemCategoryId !== '運動攝影機')) {
+  return <Redirect to="/actioncamera" />
+}
 return(
     <>
     <main className="chin-main-item">
@@ -41,7 +46,8 @@ return(
                             <div className="chin-item">
                             <Link to={'/commidty/'+ val.itemId}><button>了解更多</button></Link>
                             <Link to='/OrderInfo' onClick={()=>{
-                              props.AddCartNewItem_sendcal(val,props.AddItem)
+                              // 2026 修正：購物車已有此商品就不再重複加入
+                              if(!props.AddItem.some(v => v.itemId == val.itemId)) props.AddCartNewItem_sendcal(val,props.AddItem)
                             }}><button>立即購買</button></Link>
                             </div>
                         </div>
