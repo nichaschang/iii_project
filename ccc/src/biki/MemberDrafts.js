@@ -1,13 +1,15 @@
 import React, {useState, useEffect} from 'react'
 import axios from 'axios'
 import { Row, Col } from 'react-bootstrap'
-import {Link} from 'react-router-dom'
+import {Link, withRouter} from 'react-router-dom'
 import Swal from 'sweetalert2/dist/sweetalert2'
 
 import MemberSidebar from '../Irene/components/MemberSidebar'
+// 2026 修正：未登入處理與摘要截斷
+import { isUnauthorized, goLogin, summary } from './utils/auth'
 
 
-function MemberDrafts(){
+function MemberDrafts(props){
 
     // const [user, setUser] = useState(localStorage.getItem('userId'))
     const user = localStorage.getItem('userId')
@@ -20,17 +22,15 @@ function MemberDrafts(){
         })
         .then(r=>{
             // console.log(r.data)
+            // 2026 修正：原本 substring(1, 50) 會漏掉第一個字，且可能切壞 emoji；改用共用的 summary
             r.data.forEach(elm=>{
-                let str = ''
-                for(let i = 0 ; i < JSON.parse(elm.drftContent).blocks.length ; i++){
-                    str += JSON.parse(elm.drftContent).blocks[i].text
-                }
-                if(str.length > 50){
-                    str = str.substring(1, 50) + '...'
-                }
-                elm.contentStr = str
+                elm.contentStr = summary(elm.drftContent, 50)
             })
             setData(r.data)
+        })
+        .catch(err=>{
+            // 2026 修正：未登入導向登入頁
+            if(isUnauthorized(err)) goLogin(props.history)
         })
     }, [])
 
@@ -118,4 +118,5 @@ function MemberDrafts(){
     )
 }
 
-export default MemberDrafts
+// 2026 修正：需要 history 導向登入頁
+export default withRouter(MemberDrafts)

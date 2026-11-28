@@ -1,5 +1,7 @@
 import React, {useState} from 'react'
-import {Link} from 'react-router-dom'
+import {Link, withRouter} from 'react-router-dom'
+// 2026 修正：未登入處理
+import { isUnauthorized, goLogin } from '../utils/auth'
 import Swal from 'sweetalert2/dist/sweetalert2'
 import axios from 'axios'
 
@@ -59,6 +61,10 @@ function MemberStoryList(props){
                     })
                     strydelete()
                 })
+                .catch(err=>{
+                    // 2026 修正：未登入導向登入頁（原本錯誤沒處理）
+                    if(isUnauthorized(err)) goLogin(props.history)
+                })
               }
           })
     }
@@ -90,6 +96,10 @@ function MemberStoryList(props){
                 .then(r=>{
                     console.log(r)
                     stryshow()
+                })
+                .catch(err=>{
+                    // 2026 修正：未登入導向登入頁（原本錯誤沒處理）
+                    if(isUnauthorized(err)) goLogin(props.history)
                 })
               }
           })
@@ -123,6 +133,10 @@ function MemberStoryList(props){
                 .then(r=>{
                     console.log(r)
                     stryhide()
+                })
+                .catch(err=>{
+                    // 2026 修正：未登入導向登入頁（原本錯誤沒處理）
+                    if(isUnauthorized(err)) goLogin(props.history)
                 })
               }
           })
@@ -184,4 +198,5 @@ function MemberStoryList(props){
 
 }
 
-export default MemberStoryList
+// 2026 修正：需要 history 導向登入頁
+export default withRouter(MemberStoryList)

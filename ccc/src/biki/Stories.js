@@ -63,6 +63,10 @@ function Stories(props){
             // console.log(arrLikes)
             setStryLikes(arrLikes)
         })
+        .catch(err=>{
+            // 2026 修正：取不到按讚清單時仍要顯示故事（原本 stryLikes 一直是 null，整個列表不顯示）
+            setStryLikes([])
+        })
     }, [])
 
     // useEffect(()=>{
@@ -248,6 +252,9 @@ function Stories(props){
                 </div>
             </div>)
             : ''}
+
+            {/* 2026 修正：有搜尋或標籤篩選時顯示符合的故事數（後端總數已套用相同條件） */}
+            {(tag || goSearch) && !loading ? <div className='bk-txt-small mt-3'>共找到 {stryTotal} 篇故事</div> : ''}
 
             <main className="mt-5">
                 <div className="bk-stories-container">

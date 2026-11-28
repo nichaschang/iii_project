@@ -10,6 +10,8 @@ import StoryReply from './components/StoryReply'
 // import useReplyTextarea from './utils/useReplyTextarea'
 import useTextareaRows from './utils/useTextareaRows'
 import {getRecursiveJson} from './utils/useRecursive'
+// 2026 修正：未登入處理
+import { isUnauthorized, goLogin } from './utils/auth'
 
 import {
     FiThumbsUp,
@@ -29,6 +31,7 @@ function Story(props){
     const [replyTo, setReplyTo] = useState(null)
     const [like, setLike] = useState(false)
     const [likeNum, setLikeNum] = useState(0)
+    const [notFound, setNotFound] = useState(false) // 2026 修正：故事已隱藏/不存在
 
     const [openRplyTo, setOpenRplyTo] = useState(null)
 
@@ -50,9 +53,10 @@ function Story(props){
     useEffect(()=>{
         
         let url = `http://localhost:5500/stories/story/${props.match.params.id}` //gets story
-        let url2 = `http://localhost:5500/stories/api/view-story/${props.match.params.id}` //adds view
+        // 2026 修正：觀看數帶上 usrId，後端才能排除作者本人
+        let url2 = `http://localhost:5500/stories/api/view-story/${props.match.params.id}${user ? `?usrId=${user}` : ''}` //adds view
         let url3 = `http://localhost:5500/stories/story/replies/${props.match.params.id}` //gets replies
-        let url4 = `http://localhost:5500/stories//member/like/${props.match.params.id}${user ? `?usrId=${user}` : ''}` //gets like or not
+        let url4 = `http://localhost:5500/stories/member/like/${props.match.params.id}?usrId=${user}` //gets like or not
         // console.log(props.location.search)
         // console.log(url3)
 
@@ -60,9 +64,16 @@ function Story(props){
             axios.get(url),
             axios.patch(url2),
             axios.get(url3),
-            axios.get(url4)
+            // 2026 修正：未登入不查按讚狀態（後端會回 401，原本會讓整頁載入失敗）
+            user ? axios.get(url4) : Promise.resolve({ data: [] })
         ])
         .then(axios.spread((...res)=>{
+            // 2026 修正：故事已隱藏或不存在時顯示提示，原本 data[0] 是 undefined 導致頁面壞掉
+            if(!res[0].data.data || !res[0].data.data.length){
+                setNotFound(true)
+                setLoaded(true)
+                return
+            }
             // console.log('like or not:', res[3].data.length)
             if(res[3].data.length){
                 // console.log('set like')
@@ -109,6 +120,9 @@ function Story(props){
         }))
         .catch(err=>{
             if(axios.isCancel(err)) return
+            // 2026 修正：其他錯誤也顯示提示，不要停在空白骨架
+            setNotFound(true)
+            setLoaded(true)
         })
     }, [])
 
@@ -177,6 +191,10 @@ function Story(props){
               })  
             // console.log(res.data)
         })
+        .catch(err=>{
+            // 2026 修正：未登入導向登入頁
+            if(isUnauthorized(err)) goLogin(props.history)
+        })
     }
 
     const handleToggleLike = (id, evt)=>{
@@ -189,12 +207,24 @@ function Story(props){
                 // console.log('like!')
                 setLikeNum(likeNum + 1)
                 axios.post(`http://localhost:5500/stories/member/add-like/${props.match.params.id}?usrId=${user}`)
+                .catch(err=>{
+                    // 2026 修正：失敗時還原畫面；未登入導向登入頁
+                    setLike(false)
+                    setLikeNum(n => n - 1)
+                    if(isUnauthorized(err)) goLogin(props.history)
+                })
             }else if(like){
                 // console.log('unlike!')
                 setLikeNum(likeNum - 1)
                 axios({
                     method: 'DELETE',
                     url: `http://localhost:5500/stories/member/remove-like/${props.match.params.id}?usrId=${user}`
+                })
+                .catch(err=>{
+                    // 2026 修正：失敗時還原畫面；未登入導向登入頁
+                    setLike(true)
+                    setLikeNum(n => n + 1)
+                    if(isUnauthorized(err)) goLogin(props.history)
                 })
             }
         }
@@ -222,6 +252,17 @@ function Story(props){
         })
     }
     
+    // 2026 修正：故事已隱藏或不存在
+    if(loaded && notFound){
+        return (
+            <div className="bk-story-head mt-4">
+                <div className='bk-story-container'>
+                    <div className='title'>此故事已隱藏/不存在</div>
+                </div>
+            </div>
+        )
+    }
+
     if(loaded){
         return (
             <>
@@ -234,7 +275,8 @@ function Story(props){
                             </div>
                             <div>
                                 <div className='name'>{data[0].Name || data[0].Account}</div>
-                                <div className='date'>{data[0].updated_at}</div>
+                                {/* 2026 修正：顯示發表日期（created_at，只到日期） */}
+                                <div className='date'>{data[0].created_at}</div>
                             </div>
                         </div>
                         {JSON.parse(data[0].stryTags).length 

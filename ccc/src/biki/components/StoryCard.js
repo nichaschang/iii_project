@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react'
 import { Card } from 'react-bootstrap'
 import {Link, withRouter} from 'react-router-dom'
 import axios from 'axios'
+// 2026 修正：未登入處理
+import { isUnauthorized, goLogin } from '../utils/auth'
 
 import {
     FiThumbsUp,
@@ -38,12 +40,24 @@ function StoryCard(props){
                 console.log('like!')
                 setLikeNum(likeNum + 1)
                 axios.post(`http://localhost:5500/stories/member/add-like/${props.data.stryId}?usrId=${usrId}`)
+                .catch(err=>{
+                    // 2026 修正：失敗時還原畫面；未登入導向登入頁
+                    setLike(false)
+                    setLikeNum(n => n - 1)
+                    if(isUnauthorized(err)) goLogin(props.history)
+                })
             }else if(like){
                 console.log('unlike!')
                 setLikeNum(likeNum - 1)
                 axios({
                     method: 'DELETE',
                     url: `http://localhost:5500/stories/member/remove-like/${props.data.stryId}?usrId=${usrId}`
+                })
+                .catch(err=>{
+                    // 2026 修正：失敗時還原畫面；未登入導向登入頁
+                    setLike(true)
+                    setLikeNum(n => n + 1)
+                    if(isUnauthorized(err)) goLogin(props.history)
                 })
             }
         }

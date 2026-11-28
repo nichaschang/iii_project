@@ -13,6 +13,8 @@ import { renderMedia, mediaBlockRenderer } from './entities/mediaBlockRenderer'
 
 //utils for debouncing
 import useDebounce from '../utils/useDebounce'
+// 2026 修正：未登入處理與內容判斷
+import { goLogin, hasEditorText } from '../utils/auth'
 
 //css
 import '../css/Draft.css'
@@ -42,18 +44,25 @@ function DraftEditor(props){
     const imgFormRef = useRef(null)
     const tagsRef = useRef(null)
 
+    // 2026 修正：未登入直接導向登入頁，不要進到編輯器
+    useEffect(()=>{
+        if(!usrId) goLogin(props.history)
+    }, [])
+
     //set editor content when Editor has content
     useEffect(()=>{
         let content = editorState.getCurrentContent()
         let newContent = convertToRaw(content);
-        if(newContent.blocks.length > 1 || newContent.blocks[0].text !== ''){
+        // 2026 修正：只有空白或按 Enter 產生的空段落不算內容（原本會因此建立空白草稿）
+        if(hasEditorText(newContent)){
             setEditorContent(newContent)
         }
     }, [editorState])
 
     //set story when Story has content, and initialize saveDraft
     useEffect(()=>{
-        if(editorContent || title.length || tags.length){
+        // 2026 修正：標題只有空白不算內容
+        if(usrId && (editorContent || title.trim().length || tags.length)){
             // console.log(editorContent)
             setStory([{'content': editorContent}, {'title': title}, {'tags': tags}])
             setSaveDraft(true)
@@ -166,15 +175,22 @@ function DraftEditor(props){
                 'Content-Type': 'application/json'
             })
         })
+        // 2026 修正：未登入或建立失敗時不要當成已建立草稿（之後有內容會再重試）
+        if(response.status === 401) return goLogin(props.history)
         const data = await response.json()
         await console.log(data)
+        if(!data.success){
+            setSaveDraft(false)
+            return
+        }
         await setId(data.data)
         await setDraftSaved(true)
     }
 
     //autosave to draft
     async function saveData(){
-        if(!saveDraft) return;
+        // 2026 修正：草稿還沒建立（id 為 0）時不送出更新
+        if(!saveDraft || !id) return;
         const contentState = await editorState.getCurrentContent()
         const response = await fetch(`http://localhost:5500/stories/member/draft/save-draft/${id}?usrId=${usrId}`, {
             method: 'PATCH',
@@ -188,6 +204,7 @@ function DraftEditor(props){
                 'Content-Type': 'application/json'
             })
         })
+        if(response.status === 401) return goLogin(props.history)
         const data = await response.json()
         await console.log(data)
         setMessage('已儲存至草稿')
@@ -254,21 +271,40 @@ function DraftEditor(props){
         const contentState = await editorState.getCurrentContent()
 
         //fetch
+        // 2026 修正：一併送出草稿編號，後端在同一個交易內新增故事並把草稿標為已送出
         const response = await fetch(`http://localhost:5500/stories/member/upload?usrId=${usrId}`, {
             method: 'POST',
             body: JSON.stringify({
                 content: convertToRaw(contentState),
                 title: title,
-                tags: tags
+                tags: tags,
+                draftId: id || null
             }),
             headers: new Headers({
                 'Accept': 'application/json',
                 'Content-Type': 'application/json'
             })
         })
+        if(response.status === 401) return goLogin(props.history)
         const data = await response.json()
         await console.log(data)
-        await updateDraftAfterSubmit()
+        // 2026 修正：上傳失敗時提示，不要顯示上傳成功；草稿狀態已由後端交易更新，不再另外呼叫 submit-draft
+        if(!data.success){
+            Swal.fire({
+                icon: 'error',
+                text: '上傳失敗，請稍後再試',
+                confirmButtonText: '確定',
+                buttonsStyling: false,
+                position:'center',
+                customClass: {
+                    popup: 'bk-swl-popup',
+                    icon: 'bk-swl-icon',
+                    content: 'bk-swl-content',
+                    confirmButton: 'bk-swl-confirm-button',
+                  }
+              })
+            return;
+        }
         await setSaveDraft(false)
 
         Swal.fire({
@@ -292,18 +328,8 @@ function DraftEditor(props){
         return;
     }
 
-    //final submit -> update draft to submitted
-    async function updateDraftAfterSubmit(){
-        const response = await fetch(`http://localhost:5500/stories/member/draft/submit-draft/${id}?usrId=${usrId}`, {
-            method: 'PATCH',
-            headers: new Headers({
-                'Accept': 'application/json',
-                'Content-Type': 'application/json'
-            })
-        })
-        const data = await response.json()
-        await console.log(data)
-    }
+    // 2026 修正：原本的 updateDraftAfterSubmit（另外呼叫 submit-draft）已移除，
+    // 改由 /member/upload 在同一個交易內把草稿標為已送出
 
     const btnClickSave = ()=>{
         Swal.fire({
@@ -372,6 +398,11 @@ function DraftEditor(props){
             <div className='bk-btn-group'>
                 <button className="bk-btn-black" onClick={uploadStory}>上傳</button>
                 <button className="bk-btn-black-bordered" onClick={()=>{
+                    // 2026 修正：沒有內容（尚未建立草稿）時提示，不顯示假的「儲存成功」
+                    if(!id){
+                        setMessage('請先輸入內容')
+                        return;
+                    }
                     saveData();
                     btnClickSave();
                 }}>儲存草稿</button>

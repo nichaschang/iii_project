@@ -10,6 +10,8 @@ import TagInput from './TagInput'
 
 //utils for media rendering
 import { renderMedia, mediaBlockRenderer } from './entities/mediaBlockRenderer'
+// 2026 修正：未登入處理
+import { goLogin } from '../utils/auth'
 
 
 function DraftEditorEdit(props){
@@ -144,7 +146,8 @@ function DraftEditorEdit(props){
         for(let i = 0 ; i < c.blocks.length ; i++){
             // console.log(c.blocks)
             str += c.blocks[i].text
-            if(c.blocks[i].type === 'atomic') return flag = true
+            // 2026 修正：原本 return flag = true 會直接通過檢查、略過標題檢查
+            if(c.blocks[i].type === 'atomic') flag = true
         }
         if(!str.trim().length && !flag){
             // console.log(title)
@@ -208,6 +211,13 @@ function DraftEditorEdit(props){
                 'Content-Type': 'application/json'
             })
         })
+        // 2026 修正：未登入導向登入頁；更新失敗時提示
+        if(response.status === 401) return goLogin(props.history)
+        if(!response.ok){
+            Swal.fire({ icon: 'error', text: '更新失敗，請稍後再試', confirmButtonText: '確定', buttonsStyling: false, position:'center',
+                customClass: { popup: 'bk-swl-popup', icon: 'bk-swl-icon', content: 'bk-swl-content', confirmButton: 'bk-swl-confirm-button' } })
+            return;
+        }
         const data = await response.json()
         await console.log(data)
         
@@ -240,32 +250,28 @@ function DraftEditorEdit(props){
         if(!checkContent()) return;
         const contentState = editorState.getCurrentContent()
 
-        const response = await fetch(`http://localhost:5500/stories/member/draft/submit-draft/${props.match.params.id}?usrId=${localStorage.getItem('userId')}`,{
-            method: 'PATCH',
-            body: JSON.stringify({
-                content: convertToRaw(contentState),
-                title: title,
-                tags: tags
-            }),
-            headers: new Headers({
-                'Accept': 'application/json',
-                'Content-Type': 'application/json'
-            })
-        })
-        const data = await response.json()
+        // 2026 修正：原本先呼叫 submit-draft 再呼叫 upload（兩個請求，中途失敗會留下半套資料），
+        // 改為只呼叫 upload 並帶 draftId，由後端在同一個交易內完成
         const r = await fetch(`http://localhost:5500/stories/member/upload?usrId=${localStorage.getItem('userId')}`,{
             method: 'POST',
             body: JSON.stringify({
                 content: convertToRaw(contentState),
                 title: title,
-                tags: tags
+                tags: tags,
+                draftId: props.match.params.id
             }),
             headers: new Headers({
                 'Accept': 'application/json',
                 'Content-Type': 'application/json'
             })
         })
+        if(r.status === 401) return goLogin(props.history)
         const d = await r.json()
+        if(!d.success){
+            Swal.fire({ icon: 'error', text: '上傳失敗，請稍後再試', confirmButtonText: '確定', buttonsStyling: false, position:'center',
+                customClass: { popup: 'bk-swl-popup', icon: 'bk-swl-icon', content: 'bk-swl-content', confirmButton: 'bk-swl-confirm-button' } })
+            return;
+        }
 
         Swal.fire({
             position: 'top-end',
@@ -307,6 +313,8 @@ function DraftEditorEdit(props){
                 'Content-Type': 'application/json'
             })
         })
+        // 2026 修正：未登入導向登入頁
+        if(response.status === 401) return goLogin(props.history)
         const data = await response.json()
         // setMessage('已儲存至草稿')
 
