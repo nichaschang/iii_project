@@ -24,8 +24,21 @@ import {
 import './css/MaoAD.scss'
 import MemberSidebar from '../Irene/components/MemberSidebar'
 import { FaRegTrashAlt } from 'react-icons/fa'
-import { FiShoppingBag, FiHeart } from 'react-icons/fi'
+import { FiShoppingBag, FiHeart, FiChevronLeft, FiChevronRight } from 'react-icons/fi'
 import Swal from 'sweetalert2'
+
+// 每頁件數：桌機（992px 以上）內容區固定 640px 高，依欄數決定一頁放幾件剛好不捲動；
+// 窄螢幕不固定高度，每頁 6 件
+const pageSizeFor = w => (w >= 1200 ? 6 : w >= 992 ? 4 : 6)
+function usePageSize() {
+  const [size, setSize] = useState(() => pageSizeFor(window.innerWidth))
+  useEffect(() => {
+    const onResize = () => setSize(pageSizeFor(window.innerWidth))
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  return size
+}
 
 // 我的收藏（2026 改寫）
 // 原本：沒有標題與件數、按鈕很重且「加入購物車」斷成兩行、商品不能點回商品頁、
@@ -35,6 +48,8 @@ import Swal from 'sweetalert2'
 function ShopCartLike(props) {
   const [newItem, setNewItem] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [page, setPage] = useState(1)
+  const pageSize = usePageSize()
 
   //會員id
   const mb_id = localStorage.getItem('userId') ? localStorage.getItem('userId') : 0
@@ -83,6 +98,10 @@ function ShopCartLike(props) {
   }
 
   const favorites = Array.isArray(props.MyFavorite) ? props.MyFavorite : []
+  // 2026：多的收藏用分頁，不在固定高度的區塊裡捲動；刪除或換畫面寬度後頁碼超出範圍時退回最後一頁
+  const totalPages = Math.max(1, Math.ceil(favorites.length / pageSize))
+  const current = Math.min(page, totalPages)
+  const pageItems = favorites.slice((current - 1) * pageSize, current * pageSize)
 
   return (
     <>
@@ -91,7 +110,7 @@ function ShopCartLike(props) {
         <div className="Mao-Like-box">
           <div className="Mao-fav-head">
             <h3>我的收藏</h3>
-            {!loading ? <span>共 {favorites.length} 件商品</span> : ''}
+            {!loading ? <span>共 {favorites.length} 件商品{totalPages > 1 ? `・第 ${current} / ${totalPages} 頁` : ''}</span> : ''}
           </div>
           {loading ? (
             <div className="Mao-fav-empty">收藏載入中…</div>
@@ -105,8 +124,9 @@ function ShopCartLike(props) {
               </Link>
             </div>
           ) : (
+            <>
             <ul className="Mao-fav-grid">
-              {favorites.map(v => (
+              {pageItems.map(v => (
                 <li key={v.itemId} className="Mao-fav-card">
                   <Link to={`/commidty/${v.itemId}`} className="Mao-fav-img">
                     <img src={`/chin-img/images/${v.itemName}/${v.itemImg}`} alt={v.itemName} />
@@ -116,26 +136,59 @@ function ShopCartLike(props) {
                     <Link to={`/commidty/${v.itemId}`} className="Mao-fav-name">
                       {v.itemName}
                     </Link>
-                    <b>{v.itemPrice}</b>
                   </div>
-                  <div className="Mao-fav-actions">
-                    <button type="button" className="Mao-fav-btn is-primary" onClick={() => moveToCart(v)}>
-                      <FiShoppingBag />
-                      移到購物車
-                    </button>
-                    <button
-                      type="button"
-                      className="Mao-fav-btn Mao-fav-remove"
-                      aria-label={`從收藏移除 ${v.itemName}`}
-                      title="從收藏移除"
-                      onClick={() => removeFavorite(v)}
-                    >
-                      <FaRegTrashAlt />
-                    </button>
+                  {/* 價格與按鈕同一列；桌機按鈕只顯示圖示（滑過顯示說明），手機顯示文字 */}
+                  <div className="Mao-fav-bottom">
+                    <b className="Mao-fav-price">{v.itemPrice}</b>
+                    <div className="Mao-fav-actions">
+                      <button
+                        type="button"
+                        className="Mao-fav-btn is-primary"
+                        aria-label={`把 ${v.itemName} 移到購物車`}
+                        title="移到購物車"
+                        onClick={() => moveToCart(v)}
+                      >
+                        <FiShoppingBag />
+                        <span className="Mao-fav-btn-text">移到購物車</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="Mao-fav-btn Mao-fav-remove"
+                        aria-label={`從收藏移除 ${v.itemName}`}
+                        title="從收藏移除"
+                        onClick={() => removeFavorite(v)}
+                      >
+                        <FaRegTrashAlt />
+                      </button>
+                    </div>
                   </div>
                 </li>
               ))}
             </ul>
+            {totalPages > 1 ? (
+              <nav className="Mao-fav-pager" aria-label="收藏分頁">
+                <button type="button" disabled={current === 1} onClick={() => setPage(current - 1)} aria-label="上一頁">
+                  <FiChevronLeft />
+                </button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(n => (
+                  <button
+                    key={n}
+                    type="button"
+                    className={n === current ? 'is-active' : ''}
+                    aria-current={n === current ? 'page' : undefined}
+                    onClick={() => setPage(n)}
+                  >
+                    {n}
+                  </button>
+                ))}
+                <button type="button" disabled={current === totalPages} onClick={() => setPage(current + 1)} aria-label="下一頁">
+                  <FiChevronRight />
+                </button>
+              </nav>
+            ) : (
+              ''
+            )}
+            </>
           )}
         </div>
       </div>

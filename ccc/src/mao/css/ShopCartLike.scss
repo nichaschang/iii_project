@@ -212,3 +212,130 @@
     display: inline;
   }
 }
+
+// ===== 我的收藏分頁（2026）=====
+.Mao-fav-pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  button {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 8px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: $white;
+    color: #333;
+    font-size: 14px;
+    cursor: pointer;
+    &:hover:not(:disabled) {
+      border-color: #888;
+    }
+    &:disabled {
+      color: #bbb;
+      cursor: default;
+    }
+    &.is-active {
+      background: $black;
+      border-color: $black;
+      color: $white;
+    }
+  }
+}
+
+// 桌機：內容區固定高度，標題列在上、分頁在下，商品格填滿中間；商品圖跟著格子高度縮放，一頁剛好放得下
+@media (min-width: 992px) {
+  .Mao-Like-box {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden !important;
+  }
+  .Mao-fav-head {
+    flex: 0 0 auto;
+  }
+  .Mao-fav-grid {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    align-content: stretch;
+  }
+  .Mao-fav-card {
+    min-height: 0;
+  }
+  .Mao-fav-img {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
+  }
+  .Mao-fav-info {
+    flex: 0 0 auto;
+    padding-top: 8px;
+    b {
+      margin-top: 2px;
+    }
+  }
+  .Mao-fav-actions {
+    padding: 8px 14px 12px;
+  }
+  .Mao-fav-btn {
+    height: 34px;
+  }
+  .Mao-fav-remove {
+    flex-basis: 34px;
+  }
+  .Mao-fav-pager {
+    flex: 0 0 auto;
+  }
+  .Mao-fav-empty {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+// 價格與按鈕同一列（2026）
+.Mao-fav-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 14px 14px;
+  .Mao-fav-actions {
+    padding: 0;
+  }
+}
+.Mao-fav-price {
+  font-size: 16px;
+}
+@media (min-width: 992px) {
+  .Mao-fav-bottom {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 12px 12px;
+  }
+  .Mao-fav-actions {
+    gap: 6px;
+  }
+  .Mao-fav-btn.is-primary {
+    flex: 0 0 34px;
+    padding: 0;
+  }
+  .Mao-fav-btn-text {
+    display: none;
+  }
+  .Mao-fav-info {
+    padding: 8px 12px 0;
+  }
+}
+@media (max-width: 640px) {
+  .Mao-fav-bottom {
+    padding: 8px 10px 10px;
+  }
+  .Mao-fav-btn.is-primary svg {
+    display: none;
+  }
+}
