@@ -331,7 +331,7 @@ input[type="checkbox"] {
   align-items: center;
   padding-left: 20px;
   width: 100%;
-  height: 120px;
+  height: 180px; // 2026 修正：比較列加高（原 120px），右側三顆按鈕才放得下
   border-right: 1px solid #050505;
   position: relative;
 }
@@ -354,26 +354,48 @@ input[type="checkbox"] {
   width: 20px;
   height: 20px;
 }
+// 2026 修正：功能比較／清空／關閉三顆按鈕等高、等距排列，不再被擠出畫面
 .chin-button-compares {
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  gap: 12px;
   width: 250px;
-  height: 120px;
-  padding: 10px 25px;
+  height: 180px;
+  padding: 16px 25px;
+  flex-shrink: 0;
+  button {
+    width: 100%;
+    height: 40px;
+    margin: 0;
+    padding: 0 10px;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  // 功能比較：主要按鈕（黑底）
+  > button:first-child,
+  .chin-com-a button {
+    color: #ffffff;
+    background: #050505;
+    border: 1px solid #050505;
+  }
+  > button:disabled {
+    opacity: 0.45;
+  }
+  // 清空、關閉：次要按鈕（白底黑框）
+  > button:not(:first-child) {
+    color: #050505;
+    background: #ffffff;
+    border: 1px solid #050505;
+  }
 }
 .chin-com-a {
-  width: 188px;
+  display: block;
+  width: 100%;
 }
-.chin-com-a button {
-  width: 188px;
-}
-.chin-button-compares button:nth-child(2) {
-  margin-top: 16px;
-  padding: 1px 10px;
-  width: 188px;
-  height: 80px;
-  background: none;
-  color: #050505;
+// 比較列固定在畫面底部時，列表下方留出同樣高度，最後一列商品與分頁不會被擋住
+.chin-commodity-title:has(.chin-article) {
+  padding-bottom: 200px;
 }
 //------------------------------Commoditycomponents2-------------------------
 .chin-zzzzzzzzzz {
