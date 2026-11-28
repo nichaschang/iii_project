@@ -475,12 +475,7 @@ function OrderInfo(props) {
             {errorText('invoice')}
           </section>
 
-          <div className="Mao-checkout-actions">
-            {/* 2026 修正：原本這裡和右側金額框各有一顆結帳按鈕（功能相同），只保留金額框的「確認結帳」 */}
-            <Link to="/member/ShopCartList" className="Mao-order-Info-btn Mao-order-btn-color-white">
-              上一步：回購物車
-            </Link>
-          </div>
+          {/* 確認結帳與回購物車都在金額框裡（手機上金額框接在表單下方） */}
         </div>
         <aside className="Mao-checkout-aside">
           <MaoCartShopTotal
