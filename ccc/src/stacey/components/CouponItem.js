@@ -130,8 +130,15 @@ function CouponItem(props){
 
   function getAction () {
     if(mb_id){
+      // 2026 修正：等伺服器確認領取成功才標記「已領取」，失敗（重複領取、已發完、不在期間）就顯示伺服器訊息
       props.getCouponToServer(props.item.cp_id,mb_id) //cp_id 跟 mb_id
-      props.getCoupon(props.arrIndex)
+      .then(data=>{
+        if(data && data.success){
+          props.getCoupon(props.arrIndex)
+        }else{
+          alert((data && data.error) || '領取失敗，請稍後再試')
+        }
+      })
       }else{
         alert('請先登入')
       }

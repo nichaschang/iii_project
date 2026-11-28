@@ -62,7 +62,10 @@ useEffect(()=>{
 
 
 
-const coupon =  props.item.map((val,ind)=>{
+// 2026 修正：限時券 0 張時不顯示整個區塊；濾掉空值避免讀 null.geted
+const items = (props.item || []).filter(Boolean)
+
+const coupon =  items.map((val,ind)=>{
 
     
 
@@ -152,12 +155,17 @@ const coupon =  props.item.map((val,ind)=>{
     
     function getAction () {
         if(mb_id){
+            // 2026 修正：等伺服器確認領取成功才標記「已領取」並播動畫，失敗就顯示伺服器訊息
             props.getCouponToServer(val.cp_id,mb_id) //cp_id 跟 mb_id
-            props.countdownCouponGet(ind)
-            if(ind){
-                setGetAnimation([false,true])
-            }else
-                setGetAnimation([true,false])
+            .then(data=>{
+                if(data && data.success){
+                    props.countdownCouponGet(ind)
+                    // 2026 修正：動畫狀態依實際張數產生，不再假設剛好 2 張
+                    setGetAnimation(items.map((v,i)=>i===ind))
+                }else{
+                    alert((data && data.error) || '領取失敗，請稍後再試')
+                }
+            })
             }else{
                 alert('請先登入')
             }
@@ -209,6 +217,8 @@ return(
 
 
     
+
+    if(items.length === 0) return null
 
     return (
         <>
