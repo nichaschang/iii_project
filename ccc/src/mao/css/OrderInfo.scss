@@ -345,3 +345,154 @@
     margin: 60px auto;
   }
 }
+
+// ===== 購物車頁（2026 改寫，與結帳頁共用 .Mao-checkout 版面） =====
+.Mao-cart-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.Mao-cart-item {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  gap: 16px 20px;
+  align-items: center;
+  padding: 18px 0;
+  border-bottom: 1px solid #eee;
+  &:first-child {
+    padding-top: 4px;
+  }
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+}
+.Mao-cart-item-img img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #fafafa;
+}
+.Mao-cart-item-main {
+  min-width: 0;
+}
+.Mao-cart-item-name {
+  display: block;
+  color: $black;
+  font-size: 16px;
+  font-weight: bold;
+  line-height: 1.4;
+  &:hover {
+    color: $black;
+    text-decoration: underline;
+  }
+}
+.Mao-cart-item-price {
+  margin-top: 4px;
+  color: #666;
+  font-size: 14px;
+}
+.Mao-cart-item-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 10px;
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #666;
+    font-size: 14px;
+    cursor: pointer;
+    &:hover {
+      color: $black;
+      text-decoration: underline;
+    }
+  }
+}
+.Mao-cart-item-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.Mao-cart-qty {
+  display: inline-flex;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  overflow: hidden;
+  button {
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: #f4f4f4;
+    color: $black; // 全站按鈕預設白字，這裡要指定
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    &:hover:not(:disabled) {
+      background: #e6e6e6;
+    }
+    &:disabled {
+      color: #bbb;
+      cursor: default;
+    }
+  }
+  input {
+    width: 48px;
+    height: 36px;
+    border: none;
+    border-left: 1px solid #ccc;
+    border-right: 1px solid #ccc;
+    text-align: center;
+    font-size: 16px;
+    outline: none;
+  }
+}
+.Mao-cart-item-subtotal {
+  font-size: 17px;
+}
+.Mao-cart-empty {
+  text-align: center;
+  .Mao-CartNoItem-shoplist h3 {
+    font-size: 20px;
+  }
+  .Mao-order-Info-btn {
+    display: inline-block;
+    width: auto;
+    margin: 8px 0 0;
+    padding: 12px 40px;
+    border-radius: 6px;
+  }
+}
+.Mao-cart-ad {
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+@media (max-width: 991px) {
+  // 平板以下：沒有商品時右側的廣告圖不顯示
+  .Mao-cart-ad {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .Mao-cart-item {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .Mao-cart-item-img img {
+    width: 72px;
+    height: 72px;
+  }
+  // 手機：數量與小計移到商品下方，左右排開
+  .Mao-cart-item-side {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+}

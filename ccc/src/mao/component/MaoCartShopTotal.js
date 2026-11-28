@@ -79,49 +79,6 @@ function MaoCartShopTotal(props) {
     setSaveTotal(props.FinalTotal)
     // 2026 修正：原本依賴每次重繪都會重新產生的 CalTotal，導致每次重繪都重算並寫回 Redux
   }, [props.AddItem, props.sTotal, shipping, discount])
-const totalSort=(
-    <ul className="Mao-sort-ul">
-    <li className="Mao-line-sortG">
-      產品分類選項
-    </li>
-      <li>
-        <Link to="/watch">
-          穿戴式裝置
-        </Link>
-        <div class="Mao-line-sort"></div>
-      </li>
-      <li>
-        <Link to="/headset">
-          耳機/喇叭
-        </Link>
-        <div class="Mao-line-sort"></div>
-      </li>
-      <li>
-        <Link to="/actioncamera">
-          運動攝影機
-        </Link>
-        <div class="Mao-line-sort"></div>
-      </li>
-      <li>
-        <Link to="/surrounding">
-          周邊
-        </Link>
-        <div class="Mao-line-sort"></div>
-      </li>
-      <li>
-        <Link to="/getCoupon">
-          優惠券專區
-        </Link>
-        <div class="Mao-line-sort"></div>
-      </li>
-      <li>
-        <Link to="/stories">
-          故事牆
-        </Link>
-        <div class="Mao-line-sort"></div>
-      </li>
-    </ul> 
-)
   const changeCheckout = (
     <>
       <Link className="Mao-total-box-btn" to="/">
@@ -318,9 +275,10 @@ const NofixedDisplay = (
           <span className="float-right">{money(quote ? quote.total : props.FinalTotal)}</span>
         </p>
         {changeCheckout}
-        {CheckrouteName == '/member/ShopCartList' ?totalSort: ( <div className="Mao-shopCart-item-text-box">
-       {cartItemText}
-        </div>)}
+        {/* 2026 修正：購物車頁原本在這裡放一份分類選單（與導覽列重複，金額框因此拉得很長）；購物車頁已列出商品，不再重複顯示 */}
+        {CheckrouteName === '/member/ShopCartList' ? '' : (
+          <div className="Mao-shopCart-item-text-box">{cartItemText}</div>
+        )}
        
         
       </div>

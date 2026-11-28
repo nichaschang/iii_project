@@ -1,19 +1,34 @@
 import React, { useEffect, useState } from 'react'
-import { Table } from 'react-bootstrap'
 import './css/Orderbill.scss'
-import MemberSidebar from '../Irene/components/MemberSidebar'
+import './css/OrderInfo.scss' // 與結帳頁共用版面（.Mao-checkout-section 等）
 import { Link, useParams } from 'react-router-dom'
 import { connect } from 'react-redux'
 import { bindActionCreators } from 'redux'
 import { fetchOrder } from './actions/ShopCartAction'
+import { askRelogin } from '../Irene/actions/memberAction'
+import MaoAD from './component/MaoAD'
+import { FaCheckCircle } from 'react-icons/fa'
 
-// 2026 修正：明細頁改用網址上的訂單編號向後端查詢，重新整理也能顯示；
-// 移除固定等待 2 秒；顯示品項小計、折扣與實付金額。
+// 訂單完成／訂單明細頁（購物流程第 3 步）
+// 2026 改寫：原本把訂單資訊塞在表格的表頭裡（<tr> 底下直接放 <div>，HTML 結構不合法）、
+// 載入時顯示一張滿版背景圖、折扣 0 元也顯示「−NT$0」、手機上表格被擠壓；
+// 改成「訂單已成立」提示、四格訂單資訊、含商品圖的明細、金額摘要與後續按鈕。
+const money = n => '$' + Math.round(Number(n) || 0).toLocaleString('en-US')
+const priceOf = p => Number(String(p).replace(/[^0-9.]/g, '')) || 0
+
 function Orderbill(props) {
   const { orderId: orderIdInUrl } = useParams()
   const mId = localStorage.getItem('userId') || 0
   const isLoggedIn = Boolean(mId && localStorage.getItem('userdata'))
   const orderId = orderIdInUrl || (props.lastOrder && props.lastOrder.orderId)
+  // 剛結帳完成時（store 裡有這張訂單）顯示「訂單已成立」
+  const justPlaced = Boolean(props.lastOrder && props.lastOrder.orderId === orderId)
+  let username = ''
+  try {
+    username = (JSON.parse(localStorage.getItem('userdata')) || {}).username || ''
+  } catch (e) {
+    username = ''
+  }
 
   const [state, setState] = useState({ loading: true, order: null, message: '' })
 
@@ -28,8 +43,13 @@ function Orderbill(props) {
       return
     }
     let alive = true
-    props.fetchOrder(orderId, mId).then(result => {
+    props.fetchOrder(orderId).then(result => {
       if (!alive) return
+      if (result && result.code === 'UNAUTHENTICATED') {
+        setState({ loading: false, order: null, message: '登入已過期' })
+        askRelogin('重新登入後就能查看這張訂單')
+        return
+      }
       if (result && result.success) setState({ loading: false, order: result.order, message: '' })
       else setState({ loading: false, order: null, message: (result && result.message) || '找不到這張訂單' })
     })
@@ -39,105 +59,130 @@ function Orderbill(props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderId])
 
-  const nt = n => 'NT$' + Number(n || 0).toLocaleString('en-US')
   const { loading, order, message } = state
+  const orderListLink = `/memberedit/memberorder/${username}`
 
   let content
   if (loading) {
-    content = <div className="Mao-waiting-display"></div>
+    content = <section className="Mao-checkout-section Mao-bill-loading">訂單資料載入中…</section>
   } else if (!order) {
     content = (
-      <div style={{ padding: '40px 0' }}>
-        <h4>{message}</h4>
-        <Link to={isLoggedIn ? '/memberedit/memberorder' : '/memberlogin'}>
+      <section className="Mao-checkout-section Mao-bill-empty">
+        <h2>{message}</h2>
+        <Link
+          to={isLoggedIn ? orderListLink : '/memberlogin'}
+          className="Mao-order-Info-btn Mao-order-btn-color-black"
+        >
           {isLoggedIn ? '查看交易紀錄' : '前往登入'}
         </Link>
-      </div>
+      </section>
     )
   } else {
+    const info = [
+      { title: '訂購人', lines: [order.buyerName, order.mobile] },
+      { title: '配送方式', lines: [order.shipping, order.destination] },
+      { title: '付款方式', lines: [order.payment] },
+      { title: '發票', lines: [order.invoice, order.taxNo ? `統編 ${order.taxNo}` : ''] },
+    ]
     content = (
-      <div className="Mao-orderbill-border-box">
-        <Table hover responsive="md" className="w-100">
-          <thead className="Mao-orderbill-border">
-            <tr>
-              <th className="d-flex flex-wrap">
-                <div className="mr-5">
-                  訂單編號：<span>{order.orderId}</span>
-                </div>
-                <div className="mr-5">
-                  訂購日期：<span>{order.createdAt}</span>
-                </div>
-                <div className="mr-5">
-                  狀態：<span>{order.status}</span>
-                </div>
-              </th>
-            </tr>
-            <tr>
-              <th className="d-flex flex-wrap">
-                <div className="mr-5">
-                  購買人姓名：<span>{order.buyerName}</span>
-                </div>
-                <div className="mr-5">
-                  取貨方式：<span>{order.shipping}　{order.destination}</span>
-                </div>
-                <div className="mr-5">
-                  付款方式：<span>{order.payment}</span>
-                </div>
-                <div>
-                  發票：<span>{order.invoice}{order.taxNo ? `（統編 ${order.taxNo}）` : ''}</span>
-                </div>
-              </th>
-            </tr>
-          </thead>
-          <thead className="Mao-orderbill-Item-thead">
-            <tr className="d-flex p-2">
-              <div className="w-50">產品名稱</div>
-              <div className="w-25">數量 × 單價</div>
-              <div className="w-25">小計</div>
-            </tr>
-          </thead>
-          <tbody>
-            {order.items.map(v => (
-              <tr key={v.itemId}>
-                <td className="d-flex">
-                  <div className="w-50">
-                    <Link to={`/commidty/${v.itemId}`} style={{ color: '#000' }}>
-                      {v.itemName}
-                    </Link>
-                  </div>
-                  <div className="w-25 px-3">
-                    {v.count} × {v.itemPrice}
-                  </div>
-                  <div className="w-25 px-3">{nt(v.lineTotal)}</div>
-                </td>
-              </tr>
+      <>
+        {justPlaced ? (
+          <div className="Mao-bill-success" role="status">
+            <FaCheckCircle className="Mao-bill-success-icon" />
+            <div>
+              <h2>訂單已成立，謝謝你的購買！</h2>
+              <p>訂單處理狀態可隨時到「交易紀錄」查看。</p>
+            </div>
+          </div>
+        ) : (
+          ''
+        )}
+
+        <section className="Mao-checkout-section">
+          <div className="Mao-bill-head">
+            <div>
+              <small>訂單編號</small>
+              <h2 className="Mao-bill-id">{order.orderId}</h2>
+              <small>訂購時間　{order.createdAt}</small>
+            </div>
+            <span className="Mao-bill-status">{order.status}</span>
+          </div>
+          <dl className="Mao-bill-info">
+            {info.map(box => (
+              <div key={box.title} className="Mao-bill-info-box">
+                <dt>{box.title}</dt>
+                {box.lines.filter(Boolean).map(line => (
+                  <dd key={line}>{line}</dd>
+                ))}
+              </div>
             ))}
-            <tr>
-              <td className="d-flex justify-content-end flex-wrap">
-                <div className="mr-5">商品小計：{nt(order.subtotal)}</div>
-                <div className="mr-5">運費：{nt(order.shipCost)}</div>
-                <div className="mr-5">活動折扣：−{nt(order.discount)}</div>
-                <div>
-                  <b>實付金額：{nt(order.payable)}</b>
+          </dl>
+        </section>
+
+        <section className="Mao-checkout-section">
+          <h2 className="Mao-checkout-title">
+            商品明細
+            <small className="Mao-checkout-title-note">
+              共 {order.items.reduce((n, v) => n + Number(v.count || 0), 0)} 件
+            </small>
+          </h2>
+          <ul className="Mao-cart-list">
+            {order.items.map(v => (
+              <li key={v.itemId} className="Mao-cart-item">
+                <Link to={`/commidty/${v.itemId}`} className="Mao-cart-item-img">
+                  <img src={`/chin-img/images/${v.itemName}/${v.itemImg}`} alt={v.itemName} />
+                </Link>
+                <div className="Mao-cart-item-main">
+                  <Link to={`/commidty/${v.itemId}`} className="Mao-cart-item-name">
+                    {v.itemName}
+                  </Link>
+                  <div className="Mao-cart-item-price">
+                    {money(priceOf(v.itemPrice))} × {v.count}
+                  </div>
                 </div>
-              </td>
-            </tr>
-          </tbody>
-        </Table>
-      </div>
+                <div className="Mao-cart-item-side">
+                  <b className="Mao-cart-item-subtotal">{money(v.lineTotal)}</b>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <dl className="Mao-bill-sum">
+            <div>
+              <dt>商品小計</dt>
+              <dd>{money(order.subtotal)}</dd>
+            </div>
+            <div>
+              <dt>運費</dt>
+              <dd>{money(order.shipCost)}</dd>
+            </div>
+            <div>
+              <dt>折扣</dt>
+              <dd>{order.discount > 0 ? `-${money(order.discount)}` : money(0)}</dd>
+            </div>
+            <div className="Mao-bill-sum-total">
+              <dt>實付金額</dt>
+              <dd>{money(order.payable)}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <div className="Mao-bill-actions">
+          <Link to={orderListLink} className="Mao-order-Info-btn Mao-order-btn-color-white">
+            查看交易紀錄
+          </Link>
+          <Link to="/" className="Mao-order-Info-btn Mao-order-btn-color-black">
+            繼續購物
+          </Link>
+        </div>
+      </>
     )
   }
 
   return (
-    <div className="d-flex">
-      {isLoggedIn ? <MemberSidebar /> : ''}
-      <div style={{ width: '1000px' }}>
-        <div className="Mao-orderbill-title">
-          <h3>訂單</h3>
-        </div>
-        {content}
-      </div>
-    </div>
+    <>
+      <MaoAD step={3} />
+      <div className="Mao-bill">{content}</div>
+    </>
   )
 }
 

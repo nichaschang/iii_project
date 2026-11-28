@@ -130,19 +130,53 @@
   transition: 0.3s;
   text-decoration: none;
 }
+// 2026 修正：推薦產品原本固定 1300px 寬（手機上撐出橫向捲動），且一直同時放著桌機版（4 張）與
+// 手機版（1 張，只設成透明）兩組輪播；改成寬度隨畫面縮放，依寬度只顯示其中一組
 .Mao-productSlide-box {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  width: 1300px;
-  padding: 10px;
-  margin: 90px 0px;
+  width: 100%;
+  max-width: 1300px;
+  box-sizing: border-box;
+  padding: 10px 20px;
+  margin: 90px auto;
 }
 .Mao-slide {
   opacity: 1;
 }
 .Mao-slideRWD {
-  opacity: 0;
+  display: none;
+}
+@media (max-width: 767px) {
+  .Mao-productSlide-box {
+    margin: 40px auto;
+    padding: 10px 12px;
+  }
+  .Mao-slide {
+    display: none;
+  }
+  .Mao-slideRWD {
+    display: block;
+    opacity: 1;
+    position: relative;
+    padding: 0 44px; // 左右留給箭頭（箭頭原本在輪播外 56px，手機上會超出畫面）
+    .chin-arr {
+      left: -40px;
+    }
+    .chin-arr2 {
+      right: -40px;
+    }
+    .slick-slide > div {
+      display: flex;
+      justify-content: center;
+    }
+  }
+  .Mao-productSlide-box .Mao-productSlide-title {
+    width: auto;
+    letter-spacing: 8px;
+    white-space: nowrap;
+  }
 }
 .Mao-productSlide-title {
   margin: 10px auto;
