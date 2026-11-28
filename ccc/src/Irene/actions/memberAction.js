@@ -1,5 +1,23 @@
 import Swal from 'sweetalert2'
 
+// 2026 修正：會員頁共用的登入判斷。以 localStorage 的 userId 為準（與 Header 同一規則），
+// 會員頁還需要 userdata.username；兩者不一致時視為未登入並清掉殘留資料
+export const getLoggedInMember = () => {
+  const userId = localStorage.getItem('userId')
+  let userdata = null
+  try {
+    userdata = JSON.parse(localStorage.getItem('userdata'))
+  } catch (e) {
+    userdata = null
+  }
+  if (userId && userdata && userdata.username) {
+    return { userId, username: userdata.username }
+  }
+  localStorage.removeItem('userdata')
+  localStorage.removeItem('userId')
+  return null
+}
+
 export const userRegister = userData => ({
   type: 'USER_REGISTER',
   data: userData,
@@ -51,42 +69,44 @@ export const userLogin = userData => ({
 
 export const userLoginAsync = (userData, callback) => {
   return async dispatch => {
-    const request = new Request(
-      'http://localhost:5500/member/test?memberaccount=' + userData.username,
-      {
-        method: 'GET',
-        headers: new Headers({
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        }),
-      }
-    )
+    // 2026 修正：改呼叫 POST /member/login，由伺服器比對密碼（支援 SHA1 種子資料、擋停用帳號）；
+    // 查無帳號、密碼錯誤、帳號停用、連線失敗都用 Swal 顯示明確訊息（原本查無帳號時毫無反應）
+    const request = new Request('http://localhost:5500/member/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: userData.username,
+        password: userData.password,
+      }),
+      headers: new Headers({
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      }),
+    })
 
-    // console.log(JSON.stringify(userData))
-
-    const response = await fetch(request)
-    const data = await response.json()
-    // console.log('res data', data)
-
-    if (data.length > 0) {
-      if (
-        data[0].Account === userData.username &&
-        data[0].Pwd === userData.password
-      ) {
-        // console.log(data)
-        // 設定資料
-        dispatch(userLogin(userData))
-        //存入localstorage
-        localStorage.setItem('userdata', JSON.stringify(userData))
-        localStorage.setItem('userId', data[0].ID)
-        window.location = `http://localhost:3000/memberedit/${userData.username}`
-
-        // alert(`${userData.username}登入成功`)
-        // console.log('登入成功')
-      } else {
-        alert('帳密錯誤')
-      }
+    let data
+    try {
+      const response = await fetch(request)
+      data = await response.json()
+    } catch (e) {
+      Swal.fire({ icon: 'error', title: '登入失敗', text: '無法連線到伺服器，請稍後再試' })
+      return
     }
+
+    if (!data || !data.success || !data.member) {
+      Swal.fire({
+        icon: data && data.code === 'BLOCKED' ? 'warning' : 'error',
+        title: data && data.code === 'BLOCKED' ? '帳號已停用' : '登入失敗',
+        text: (data && data.error) || '請稍後再試',
+      })
+      return
+    }
+
+    // 設定資料
+    dispatch(userLogin({ username: data.member.Account }))
+    // 2026 修正：localStorage 只存帳號與會員 ID，不再存明碼密碼
+    localStorage.setItem('userdata', JSON.stringify({ username: data.member.Account }))
+    localStorage.setItem('userId', data.member.ID)
+    window.location = `http://localhost:3000/memberedit/${data.member.Account}`
   }
 }
 
@@ -145,20 +165,30 @@ export const updateServerMember = val => {
     })
     // console.log('datafromlocalstorage', datafromlocalstorage.username)
     // console.log('userData', userData)
-    const res = await fetch(request)
-    const data = await res.json()
-    // console.log('upval', val)
-    // console.log('updata', data)
+    // 2026 修正：失敗（格式錯誤、找不到會員、連線失敗）也要顯示訊息，原本失敗時畫面毫無反應
+    let data
+    try {
+      const res = await fetch(request)
+      data = await res.json()
+    } catch (e) {
+      Swal.fire({ icon: 'error', title: '更新失敗', text: '無法連線到伺服器，請稍後再試' })
+      return false
+    }
     dispatch(updateMember(data))
-    if (data.result.affectedRows) {
+    if (data && data.success) {
       Swal.fire({
         icon: 'success',
         title: '更新成功!',
         timer: 2000,
       })
-    } else {
-      // alert('無成功更新')
+      return true
     }
+    Swal.fire({
+      icon: 'error',
+      title: '更新失敗',
+      text: (data && data.error) || '資料未更新，請稍後再試',
+    })
+    return false
   }
 }
 

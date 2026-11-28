@@ -41,7 +41,9 @@ function Header(props) {
     const height = product - 20
 
     //會員登出功能
-    $('.irene_member_logout').click(function() {
+    // 2026 修正：改用事件委派綁在 document；原本只綁在掛載當下已存在的元素，
+    // 登入後才出現的登出按鈕點了不會清除 userdata／userId
+    $(document).on('click.ireneLogout', '.irene_member_logout', function() {
       localStorage.removeItem('userdata')
       localStorage.removeItem('userId')
       localStorage.removeItem('cartItem')
@@ -89,6 +91,7 @@ function Header(props) {
 
     return ()=>{
       window.removeEventListener('scroll', handleNavBar)
+      $(document).off('click.ireneLogout')
     }
     
   }, [])
@@ -152,7 +155,8 @@ function Header(props) {
   }
 
 
-  let memberstate = localStorage.getItem('userdata')
+  // 2026 修正：登入狀態統一以 localStorage 的 userId 判斷（原本桌機版看 userdata、手機版看 userId，兩者可能不一致）
+  let memberstate = localStorage.getItem('userId')
   // console.log('memberstate', memberstate)
   const navbar = (
     <>
@@ -423,13 +427,13 @@ function Header(props) {
           <Link to='/stories'>故事牆</Link>
         </li>
         <li onClick={toggleSideNav}>
-          {localStorage.getItem('userId') 
+          {memberstate 
           ? 
           (<Link to='/memberedit'>會員</Link>) : 
           (<Link to='/memberlogin'>登入</Link>)
           }
         </li>
-        {localStorage.getItem('userId') ? 
+        {memberstate ? 
         (<li onClick={toggleSideNav} className="irene_member_logout">
           <Link to='/memberlogin'>登出</Link>
         </li>)

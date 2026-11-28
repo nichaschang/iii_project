@@ -4,7 +4,9 @@ import {
   Route,
   Switch,
   withRouter,
+  Redirect,
 } from 'react-router-dom'
+import Swal from 'sweetalert2'
 import { Form, ListGroup, Button } from 'react-bootstrap'
 // import MemberSidebar from './components/MemberSidebar'
 import './I_css/MemberEdit.scss'
@@ -17,7 +19,11 @@ import MemberCoupon from '../stacey/MemberCoupon'
 import { connect } from 'react-redux'
 //action
 import { bindActionCreators } from 'redux'
-import { getserverMember, updateServerMember } from './actions/memberAction'
+import {
+  getserverMember,
+  updateServerMember,
+  getLoggedInMember,
+} from './actions/memberAction'
 
 function MemberEdit(props) {
   console.log(props)
@@ -25,8 +31,6 @@ function MemberEdit(props) {
   //固定帳號跟密碼傳自localstorage，剩下資料採用redux
   let memberaccount = {}
   memberaccount = JSON.parse(localStorage.getItem('userdata'))
-  console.log(memberaccount.username)
-  console.log(memberaccount.password)
 
   //設鉤子
   const [email, setEmail] = useState('')
@@ -39,7 +43,7 @@ function MemberEdit(props) {
 
   //遇到資料undefined時解法，因為第1次先跑時抓到undefined，會擋住後面再跑。
   let emaildefault = props.data[0] ? props.data[0].Email : ''
-  let passworddefault = props.data[0] ? props.data[0].Pwd : ''
+  // 2026 修正：後端不再回傳密碼；密碼欄預設留空，留空代表不修改
   let namedefault = props.data[0] ? props.data[0].Name : ''
   let genderdefault = props.data[0] ? props.data[0].Gender : ''
   let birthdaydefault = props.data[0] ? props.data[0].Birthday : ''
@@ -48,17 +52,13 @@ function MemberEdit(props) {
 
   useEffect(() => {
     // const用props繫結值去抓account
-    props.updateServerMember()
+    // 2026 修正：拿掉進頁面就呼叫 updateServerMember()（沒帶資料的空更新，改版後會跳出失敗訊息）
     props.getserverMember()
   }, [])
 
   useEffect(() => {
     setEmail(emaildefault)
   }, [emaildefault])
-
-  useEffect(() => {
-    setPassword(passworddefault)
-  }, [passworddefault])
 
   useEffect(() => {
     setName(namedefault)
@@ -94,9 +94,18 @@ function MemberEdit(props) {
       address,
       account,
     }
+    // 2026 修正：送出前先檢查 email 格式；密碼留空就不送，後端會保留舊密碼
+    const email_pattern = /^([\w-]+(?:\.[\w-]+)*)@((?:[\w-]+\.)*\w[\w-]{0,66})\.([a-z]{2,6}(?:\.[a-z]{2})?)$/i
+    if (!email_pattern.test(email || '')) {
+      Swal.fire({ icon: 'error', title: '更新失敗', text: '請填寫正確的 email 格式' })
+      return
+    }
+    if (!password) delete updateData.password
     // event.preventDefault()
     // setTest(true)
-    props.updateServerMember(updateData)
+    props.updateServerMember(updateData).then(ok => {
+      if (ok) setPassword('')
+    })
     // console.log(updateData)
   }
   // if (memberaccount != false) {
@@ -159,11 +168,12 @@ function MemberEdit(props) {
                 <label className="col-sm-2 col-form-label">密碼</label>
                 <div className="col-sm-4">
                   <input
-                    type="text"
+                    type="password"
                     className="form-control"
-                    placeholder={memberaccount.password}
+                    placeholder="不修改請留空"
                     name="password"
-                    defaultValue={password}
+                    // 2026 修正：不再顯示舊密碼；改成受控欄位，更新成功後可清空
+                    value={password}
                     onChange={e => setPassword(e.target.value)}
                   />
                 </div>
@@ -188,11 +198,11 @@ function MemberEdit(props) {
                     className="custom-select col-sm-4"
                     required
                     name="gender"
+                    // 2026 修正：改用 value 綁定目前性別；原本多放一個「目前值」選項，會出現重複的男／女
+                    value={gender || ''}
                     onChange={e => setGender(e.target.value)}
                   >
-                    <option value={genderdefault} selected>
-                      {genderdefault}
-                    </option>
+                    <option value="">請選擇</option>
                     <option value="男">男</option>
                     <option value="女">女</option>
                     <option value="不便告知">不便告知</option>
@@ -203,10 +213,11 @@ function MemberEdit(props) {
                 <label className="col-sm-2 col-form-label">生日</label>
                 <div className="col-sm-4">
                   <input
-                    type="text"
+                    // 2026 修正：改用日期選擇器，值為 YYYY-MM-DD，對應 MySQL date 欄位
+                    type="date"
                     className="form-control"
                     name="birthday"
-                    value={birthday}
+                    value={birthday || ''}
                     onChange={e => setBirthday(e.target.value)}
                   />
                 </div>
@@ -273,6 +284,15 @@ const mapDispatchToProps = dispatch => {
   )
 }
 
-export default withRouter(
+const ConnectedMemberEdit = withRouter(
   connect(mapStateToProps, mapDispatchToProps)(MemberEdit)
 )
+
+// 2026 修正：會員中心（含交易紀錄、收藏、優惠券等子頁）未登入時導向登入頁，
+// 原本 localStorage 沒有 userdata 時 JSON.parse(null).username 會讓整頁當掉
+function MemberEditGuard(props) {
+  if (!getLoggedInMember()) return <Redirect to="/memberlogin" />
+  return <ConnectedMemberEdit {...props} />
+}
+
+export default MemberEditGuard
