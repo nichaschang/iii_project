@@ -3,7 +3,7 @@
 // 以及 /items/itemCategoryId、/items/itemhis。篩選、排序、分頁都在資料庫完成。
 //
 //   GET /api/categories
-//   GET /api/products?category=watch&brand=GARMIN&brand=APPLE&minPrice=10000&maxPrice=20000&sort=price_asc&page=1&pageSize=12
+//   GET /api/products?category=watch&brand=GARMIN&brand=APPLE&minPrice=10000&maxPrice=20000&sort=price_asc&page=1&pageSize=12&exclude=1&exclude=2
 //
 // 成功：{ data, meta }；失敗：{ error: { code, message } }
 const express = require('express')
@@ -76,7 +76,12 @@ router.get('/products', async (req, res) => {
     let maxPrice = toInt(req.query.maxPrice)
     if (minPrice !== null && maxPrice !== null && minPrice > maxPrice) [minPrice, maxPrice] = [maxPrice, minPrice]
     const brands = toList(req.query.brand)
-    const excludeId = toInt(req.query.exclude)
+    // exclude 可重複或用逗號分隔（例如推薦商品要排除購物車裡的所有商品），最多 100 個
+    const excludeIds = toList(req.query.exclude)
+      .flatMap(v => String(v).split(','))
+      .map(toInt)
+      .filter(n => n !== null && n > 0)
+      .slice(0, 100)
 
     // 分類條件（品牌清單與價格區間只套用分類，讓篩選面板永遠列出該分類全部品牌）
     const baseWhere = []
@@ -99,9 +104,9 @@ router.get('/products', async (req, res) => {
       where.push('i.`price` <= ?')
       params.push(maxPrice)
     }
-    if (excludeId !== null) {
-      where.push('i.`itemId` <> ?')
-      params.push(excludeId)
+    if (excludeIds.length) {
+      where.push('i.`itemId` NOT IN (?)')
+      params.push(excludeIds)
     }
     const whereSql = where.length ? 'WHERE ' + where.join(' AND ') : ''
     const baseWhereSql = baseWhere.length ? 'WHERE ' + baseWhere.join(' AND ') : ''

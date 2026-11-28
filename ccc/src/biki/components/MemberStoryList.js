@@ -160,7 +160,12 @@ function MemberStoryList(props){
         style={deleted ? {display: 'none'} : {}}
         >
             <div className='bk-story-li-content'>
-                <h5>{props.data.stryTitle}</h5>
+                {/* 2026：標題連到前台的故事頁（隱藏中的故事前台看不到，只顯示文字） */}
+                <h5>
+                    {isHidden === 'active' ? (
+                        <Link to={`/stories/story/${props.data.stryId}`} className='bk-story-title-link'>{props.data.stryTitle}</Link>
+                    ) : props.data.stryTitle}
+                </h5>
                 <div className='bk-txt-small'>{props.data.time}</div>
                 <div className='py-2'>{props.data.contentStr}</div>
 
@@ -178,7 +183,8 @@ function MemberStoryList(props){
                             </Link>
                         </div>
                         <div role='button' className='bk-hover'>
-                            <Link to={`/member/stories/story/${props.data.stryId}`}>
+                            {/* 2026：編輯改在獨立的故事編輯頁 */}
+                            <Link to={`/story-editor/story/${props.data.stryId}`}>
                                 編輯
                             </Link>
                         </div>

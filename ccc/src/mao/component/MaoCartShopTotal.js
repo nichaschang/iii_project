@@ -79,68 +79,36 @@ function MaoCartShopTotal(props) {
     setSaveTotal(props.FinalTotal)
     // 2026 修正：原本依賴每次重繪都會重新產生的 CalTotal，導致每次重繪都重算並寫回 Redux
   }, [props.AddItem, props.sTotal, shipping, discount])
-const totalSort=(
-    <ul className="Mao-sort-ul">
-    <li className="Mao-line-sortG">
-      產品分類選項
-    </li>
-      <li>
-        <Link to="/watch">
-          穿戴式裝置
-        </Link>
-        <div class="Mao-line-sort"></div>
-      </li>
-      <li>
-        <Link to="/headset">
-          耳機/喇叭
-        </Link>
-        <div class="Mao-line-sort"></div>
-      </li>
-      <li>
-        <Link to="/actioncamera">
-          運動攝影機
-        </Link>
-        <div class="Mao-line-sort"></div>
-      </li>
-      <li>
-        <Link to="/surrounding">
-          周邊
-        </Link>
-        <div class="Mao-line-sort"></div>
-      </li>
-      <li>
-        <Link to="/getCoupon">
-          優惠券專區
-        </Link>
-        <div class="Mao-line-sort"></div>
-      </li>
-      <li>
-        <Link to="/stories">
-          故事牆
-        </Link>
-        <div class="Mao-line-sort"></div>
-      </li>
-    </ul> 
-)
-  const changeCheckout = (
+  // 2026 修正：結帳頁的「確認結帳」放在金額框最下方、總金額正下方（原本夾在「繼續購物」與商品清單中間），
+  // 下方只留「回購物車修改」文字連結；購物車頁維持「繼續購物」「前往結帳」
+  const isCheckout = CheckrouteName === '/OrderInfo'
+  const changeCheckout = isCheckout ? (
+    <div className="Mao-summary-actions">
+      <button
+        type="button"
+        className="Mao-summary-submit"
+        disabled={props.submitting}
+        onClick={() => {
+          props.sendOrder && props.sendOrder()
+        }}
+      >
+        {props.submitting ? '處理中…' : '確認結帳'}
+      </button>
+      <p className="Mao-summary-note">按下後即送出訂單</p>
+      <Link className="Mao-summary-back" to="/member/ShopCartList">
+        ← 回購物車修改
+      </Link>
+    </div>
+  ) : (
     <>
       <Link className="Mao-total-box-btn" to="/">
         <div className="Mao-total-show"></div>
         <span style={{ zIndex: 10 }}>繼續購物</span>
       </Link>
-        {CheckrouteName == '/OrderInfo' ? (
-      // 2026 修正：改成按鈕，送出成功後才由結帳頁跳到訂單明細
-      <button type="button" className="Mao-total-box-btn-black" style={{width:'100%'}}
-      disabled={props.submitting}
-      onClick={()=>{ props.sendOrder && props.sendOrder() }}
-      >{props.submitting ? '處理中…' : '確認結帳'}
+      <Link className="Mao-total-box-btn-black" to="/OrderInfo">
+        前往結帳
         <div className="Mao-total-show-black"></div>
-      </button>) : ( <Link className="Mao-total-box-btn-black" to="/OrderInfo"
-      >前往結帳
-        <div className="Mao-total-show-black"></div>
-      </Link>)}
-      
-     
+      </Link>
     </>
   )
 
@@ -211,21 +179,28 @@ const totalSort=(
     ? props.AddItem.filter(v => selectedStatus.eligibleItemIds.indexOf(v.itemId) > -1)
     : []
 
-let cartItemText=[]
-const shopCartItemText=props.AddItem.map((v,i)=>{
-  cartItemText.push(
-    <Link to={`/commidty/${v.itemId}`}>
-    <div className="Mao-shopCart-item-text">
-    <img className="chin-watchs" src={`/chin-img/images/${v.itemName}/${v.itemImg}`} alt=""/>
-    <div>
-    <p>{v.itemName}</p>
-      <p>價格：{v.itemPrice}<span className="ml-3">數量：{v.count}</span></p>
-    </div>
-      
-    </div>
-    </Link>
+  // 結帳頁：商品明細（預設收合，展開後列出每項商品），放在金額上方
+  const itemCount = props.AddItem.reduce((n, v) => n + (Number(v.count) || 0), 0)
+  const summaryItems = (
+    <details className="Mao-summary-items">
+      <summary>
+        商品明細（共 {itemCount} 件）
+      </summary>
+      <ul>
+        {props.AddItem.map(v => (
+          <li key={v.itemId}>
+            <img src={`/chin-img/images/${v.itemName}/${v.itemImg}`} alt="" />
+            <div>
+              <Link to={`/commidty/${v.itemId}`}>{v.itemName}</Link>
+              <small>
+                {v.itemPrice} × {v.count}
+              </small>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </details>
   )
-})
 let couponTargetDOM=[]
 const couponTarget=couponProduct.map((v,i)=>{
   couponTargetDOM.push(
@@ -239,16 +214,17 @@ const NofixedDisplay = (
     <>
       <div className="Mao-total-box">
         <p className="Mao-total-box-title">
-          <b>TOTAL</b>
+          <b>{isCheckout ? '訂單摘要' : 'TOTAL'}</b>
         </p>
+        {isCheckout ? summaryItems : ''}
         <div className="Mao-total-box-title-info">
-          <div>
-            <b>運費</b>
-            <span className="float-right">{money(quote ? quote.shipCost : shipping)}</span>
-          </div>
           <div>
             <b>小計金額</b>
             <span className="float-right">{money(quote ? quote.subtotal : props.sTotal)}</span>
+          </div>
+          <div>
+            <b>運費</b>
+            <span className="float-right">{money(quote ? quote.shipCost : shipping)}</span>
           </div>
           <div>
             <b>活動折扣</b>
@@ -318,11 +294,6 @@ const NofixedDisplay = (
           <span className="float-right">{money(quote ? quote.total : props.FinalTotal)}</span>
         </p>
         {changeCheckout}
-        {CheckrouteName == '/member/ShopCartList' ?totalSort: ( <div className="Mao-shopCart-item-text-box">
-       {cartItemText}
-        </div>)}
-       
-        
       </div>
     </>
   )

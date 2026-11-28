@@ -1,56 +1,32 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import { withRouter } from 'react-router'
+import '../css/MaoAD.scss'
+
+// 購物流程步驟條：1 加入購物車 → 2 填寫寄送資料 → 3 送出訂單
+// 2026 修正：原本固定寬度（手機上撐破版面、文字直排），且用完整路徑比對，
+// 「送出訂單」頁的路徑帶訂單編號（/Orderbill/xxx）時永遠不會亮；改成由 step 指定或用路徑開頭判斷
+const STEPS = [
+  { label: '加入購物車', path: '/member/ShopCartList' },
+  { label: '填寫寄送資料', path: '/OrderInfo' },
+  { label: '送出訂單', path: '/Orderbill' },
+]
 
 function MaoAD(props) {
-  const [routeName, setRouteName] = useState('')
-  useEffect(() => {
-    setRouteName(props.match.path)
-  }, [])
-  // useEffect(() => {
-  //   console.log(routeName)
-  // }, [routeName])
+  const fromPath = STEPS.findIndex(s => props.location.pathname.startsWith(s.path)) + 1
+  const current = props.step || fromPath || 1
   return (
-    <>
-      <div class="Mao-buyerLine-box">
-        <div className="Mao-buyerLine">
-          <div className="Mao-line"></div>
-          <div
-            className={`Mao-circle ${
-              routeName == '/member/ShopCartList'
-                ? 'Mao-line-color-blue'
-                : 'Mao-line-color-grey'
-            }`}
-          >
-            1
-          </div>
-          <div
-            className={`Mao-circle ${
-              routeName == '/OrderInfo'
-                ? 'Mao-line-color-blue'
-                : 'Mao-line-color-grey'
-            }`}
-          >
-            2
-          </div>
-          <div
-            className={`Mao-circle ${
-              routeName == '/Orderbill'
-                ? 'Mao-line-color-blue'
-                : 'Mao-line-color-grey'
-            }`}
-          >
-            3
-          </div>
-        </div>
-        <div>
-          <ul className="Mao-buyerLine-info">
-            <li>加入購物車</li>
-            <li>填寫寄送資料</li>
-            <li>送出訂單</li>
-          </ul>
-        </div>
-      </div>
-    </>
+    <ol className="Mao-steps" aria-label="購物流程">
+      {STEPS.map((s, i) => {
+        const n = i + 1
+        const state = n < current ? 'is-done' : n === current ? 'is-current' : ''
+        return (
+          <li key={s.path} className={`Mao-step ${state}`} aria-current={n === current ? 'step' : undefined}>
+            <span className="Mao-step-circle">{n}</span>
+            <span className="Mao-step-label">{s.label}</span>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 export default withRouter(MaoAD)

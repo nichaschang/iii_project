@@ -1,28 +1,191 @@
 @import '../../css/variables.scss';
 
-.Mao-orderbill-title {
-  border-bottom: 1px solid $grey;
-  padding: 5px 0px;
+// 訂單完成／明細頁（2026 改寫）
+.Mao-bill {
+  width: 100%;
+  max-width: 860px;
+  margin: 32px auto 120px;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+.Mao-bill-loading,
+.Mao-bill-empty {
+  text-align: center;
+  color: #666;
+  h2 {
+    font-size: 20px;
+    margin-bottom: 20px;
+    color: $black;
+  }
+  .Mao-order-Info-btn {
+    display: inline-block;
+    width: auto;
+    margin: 0;
+    padding: 12px 32px;
+    border-radius: 6px;
+  }
+}
+.Mao-bill-success {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  border-radius: 8px;
+  background: #e8f8f5;
+  border: 1px solid $blue;
+  h2 {
+    font-size: 20px;
+    font-weight: bold;
+    margin: 0 0 4px;
+  }
+  p {
+    margin: 0;
+    color: #555;
+  }
+}
+.Mao-bill-success-icon {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  color: $blue;
+}
+.Mao-bill-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #eee;
+  small {
+    color: #666;
+    font-size: 13px;
+  }
+}
+.Mao-bill-id {
+  font-size: 22px;
+  font-weight: bold;
+  margin: 2px 0 4px;
+  overflow-wrap: anywhere;
+}
+.Mao-bill-status {
+  flex: 0 0 auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #fff3cd;
+  color: #7a5b00;
+  font-size: 14px;
+  font-weight: bold;
+}
+.Mao-bill-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.Mao-bill-info-box {
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #fafafa;
+  dt {
+    font-size: 13px;
+    color: #666;
+    font-weight: normal;
+    margin-bottom: 4px;
+  }
+  dd {
+    margin: 0;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+}
+.Mao-bill-sum {
+  margin: 16px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid #eee;
+  > div {
+    display: flex;
+    justify-content: space-between;
+    max-width: 320px;
+    margin-left: auto;
+    padding: 4px 0;
+  }
+  dt {
+    font-weight: normal;
+    color: #555;
+  }
+  dd {
+    margin: 0;
+  }
+}
+.Mao-bill-sum-total {
+  margin-top: 6px;
+  padding-top: 10px !important;
+  border-top: 1px solid #eee;
+  dt,
+  dd {
+    font-size: 18px;
+    font-weight: bold;
+    color: $black;
+  }
+}
+.Mao-bill-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  .Mao-order-Info-btn {
+    width: auto;
+    margin: 0;
+    padding: 12px 32px;
+    border-radius: 6px;
+  }
 }
 
-.Mao-orderbill-border-box {
-  background: $white;
-  padding: 15px;
-  margin-top: 8px;
+@media (max-width: 640px) {
+  .Mao-bill {
+    padding: 0 12px;
+    margin-top: 20px;
+  }
+  .Mao-bill-success {
+    padding: 16px;
+    h2 {
+      font-size: 17px;
+    }
+  }
+  .Mao-bill-head {
+    flex-direction: column-reverse;
+  }
+  .Mao-bill-id {
+    font-size: 19px;
+  }
+  .Mao-bill-info {
+    grid-template-columns: 1fr;
+  }
+  .Mao-bill-sum > div {
+    max-width: none;
+  }
+  .Mao-bill .Mao-cart-item-side {
+    justify-content: flex-end;
+  }
+  .Mao-bill-actions {
+    flex-direction: column-reverse;
+    .Mao-order-Info-btn {
+      width: 100%;
+    }
+  }
 }
-.Mao-orderbill-border {
-  border-bottom: 3px solid $blue;
+
+// 2026 訂單狀態流程：取消訂單按鈕放在最左邊
+.Mao-bill-cancel {
+  margin-right: auto !important;
+  color: #b42318 !important;
+  border-color: #e4b3ae !important;
+  background: #fff !important;
+  cursor: pointer;
 }
-.Mao-orderbill-border tr th {
-  border: none;
-}
-.Mao-orderbill-Item-thead {
-  border-bottom: 3px solid $grey;
-}
-.Mao-waiting-display{
-  width:100vw;
-  height:100vh;
-  background-color: red($color: #000000);
-  background-image: url('/public/Mao-img/bg01.jpg');
-  background-size: cover;
+@media (max-width: 640px) {
+  .Mao-bill-cancel {
+    margin-right: 0 !important;
+  }
 }

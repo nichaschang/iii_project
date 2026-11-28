@@ -54,6 +54,7 @@ services:
       DB_USER: ${DB_USER:-test}
       DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: ${DB_NAME:-triplec}
+      ADMIN_ACCOUNTS: ${ADMIN_ACCOUNTS:-test}   # 訂單管理頁的管理員帳號（逗號分隔）；開發環境預設種子帳號 test
     ports:
       - "5500:5500"                         # 前端程式寫死 localhost:5500，所以對外必須是 5500
     volumes:

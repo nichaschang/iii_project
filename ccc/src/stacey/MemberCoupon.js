@@ -75,7 +75,7 @@ function MemberCoupon(props) {
        
      <MemberSidebar />
         {/* <!-- 右邊coupon --> */}
-        <div className="col col-sm-9">
+        <div className="col-12 col-lg-9">
         <div className="sty-memberTitle mb-3">
           <h3>我的優惠券</h3>
           <hr />

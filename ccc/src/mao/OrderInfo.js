@@ -10,7 +10,7 @@ import {
   submitCheckout,
 } from './actions/ShopCartAction'
 
-import { getserverMember } from '../Irene/actions/memberAction'
+import { getserverMember, askRelogin } from '../Irene/actions/memberAction'
 import Swal from 'sweetalert2'
 import GetDayRange from './GetDayRange'
 import './css/OrderInfo.scss'
@@ -18,6 +18,7 @@ import MaoAD from './component/MaoAD'
 
 import 'leaflet/dist/leaflet.css'
 import L from 'leaflet'
+import { API_BASE } from '../api/client'
 
 // 2026 修正重點：
 // - 表單值集中在 state，送出時重新驗證全部欄位（原本通過一次後改壞也能送出）
@@ -28,19 +29,27 @@ import L from 'leaflet'
 //   送出期間停用按鈕，成功才清空購物車並帶訂單編號到明細頁
 
 const SHIP_TYPES = [
-  { type: 'Seven-store', name: '7-11超商' },
-  { type: 'HiLife', name: '萊爾富' },
-  { type: 'Adress', name: '收貨地址' },
+  { type: 'Seven-store', name: '7-11超商', desc: '在地圖上選擇取貨門市' },
+  { type: 'HiLife', name: '萊爾富', desc: '填寫取貨門市名稱' },
+  { type: 'Adress', name: '宅配到府', desc: '填寫收貨地址' },
 ]
 const PAY_TYPES = [
-  { type: 'COD', name: '貨到付款' },
-  { type: 'CreditCard', name: '信用卡一次付清' },
-  { type: 'ATM', name: 'ATM轉帳' },
+  { type: 'COD', name: '貨到付款', desc: '取貨時付款' },
+  { type: 'CreditCard', name: '信用卡一次付清', desc: '示範畫面，不會實際扣款' },
+  { type: 'ATM', name: 'ATM轉帳', desc: '' },
 ]
 const INVOICE_TYPES = [
-  { type: 'personal-invoice', name: '個人電子發票' },
-  { type: 'donate', name: '捐贈發票' },
-  { type: 'company', name: '公司戶電子發票' },
+  { type: 'personal-invoice', name: '個人電子發票', desc: '' },
+  { type: 'donate', name: '捐贈發票', desc: '' },
+  { type: 'company', name: '公司戶電子發票', desc: '需填寫統一編號' },
+]
+// 驗證失敗時捲到第一個有錯的區塊
+const ERROR_SECTIONS = [
+  ['buyerName', 'checkout-buyer'],
+  ['mobile', 'checkout-buyer'],
+  ['shipping', 'checkout-shipping'],
+  ['payment', 'checkout-payment'],
+  ['invoice', 'checkout-invoice'],
 ]
 
 function isValidTaxNo(no) {
@@ -102,7 +111,7 @@ function OrderInfo(props) {
 
   async function get711() {
     try {
-      const res = await fetch('http://localhost:5500/backend/get711', { credentials: 'include' })
+      const res = await fetch(`${API_BASE}/backend/get711`, { credentials: 'include' })
       setTaipei711(await res.json())
     } catch (e) {
       setTaipei711([])
@@ -122,7 +131,8 @@ function OrderInfo(props) {
     const map = L.map('mapid').setView([25.033778350065916, 121.54337204522369], 16)
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map)
     const greenIcon = new L.Icon({
-      iconUrl: 'https://cdn.rawgit.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+      // 2026：rawgit 已停止服務，改用 jsDelivr
+      iconUrl: 'https://cdn.jsdelivr.net/gh/pointhi/leaflet-color-markers@master/img/marker-icon-2x-green.png',
       shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
       iconSize: [25, 41],
       iconAnchor: [12, 41],
@@ -183,7 +193,10 @@ function OrderInfo(props) {
     const found = validateForm(form, choose711)
     setErrors(found)
     if (Object.keys(found).length > 0) {
-      Swal.fire({ icon: 'error', title: '資料填寫不完整', showConfirmButton: false, timer: 1500 })
+      const first = ERROR_SECTIONS.find(([key]) => found[key])
+      const el = first && document.getElementById(first[1])
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      Swal.fire({ icon: 'error', title: '資料填寫不完整', text: '請依紅字提示補齊資料', showConfirmButton: false, timer: 1500 })
       return
     }
 
@@ -203,12 +216,9 @@ function OrderInfo(props) {
     setSubmitting(false)
 
     // 2026 修正：伺服器端登入已過期（或在這次更新前登入）時，請會員重新登入；購物車內容保留
+    // 登入後回到結帳頁
     if (result && result.code === 'UNAUTHENTICATED') {
-      await Swal.fire({ icon: 'info', title: '請重新登入', text: '登入已過期，重新登入後購物車內容會保留' })
-      localStorage.removeItem('userdata')
-      localStorage.removeItem('userId')
-      history.push('/memberlogin')
-      return
+      return askRelogin('重新登入後購物車內容會保留，並回到結帳頁')
     }
     if (!result || !result.success) {
       Swal.fire({ icon: 'error', title: '結帳失敗', text: (result && result.message) || '請稍後再試' })
@@ -241,210 +251,243 @@ function OrderInfo(props) {
   }
 
   const errorText = key =>
-    errors[key] ? <p className="Mao-prompt-word">{errors[key]}</p> : ''
+    errors[key] ? (
+      <p className="Mao-checkout-error" role="alert">
+        {errors[key]}
+      </p>
+    ) : (
+      ''
+    )
+
+  // 輸入欄位：標題、輸入框、錯誤訊息
+  const field = (name, label, input) => (
+    <div className={`Mao-checkout-field${errors[name] ? ' has-error' : ''}`}>
+      <label htmlFor={`checkout-${name}`}>
+        {label}
+        <span className="Mao-checkout-required">必填</span>
+      </label>
+      {input}
+      {errorText(name)}
+    </div>
+  )
+
+  // 選項卡片：整張卡都能點，選到的卡片有外框與底色
+  const optionGroup = (name, options) => (
+    <div className="Mao-checkout-options" role="radiogroup">
+      {options.map(v => (
+        <label
+          key={v.type}
+          className={`Mao-checkout-option${form[name] === v.type ? ' is-checked' : ''}`}
+          htmlFor={`${name}-${v.type}`}
+        >
+          <input
+            type="radio"
+            name={name}
+            id={`${name}-${v.type}`}
+            checked={form[name] === v.type}
+            onChange={() => setField(name, v.type)}
+          />
+          <span className="Mao-checkout-option-text">
+            <b>{v.name}</b>
+            {v.desc ? <small>{v.desc}</small> : ''}
+          </span>
+        </label>
+      ))}
+    </div>
+  )
 
   const CreditCardInfo = (
-    <div id="creditCardInfo">
-      <p className="Mao-prompt-word" style={{ marginTop: '16px' }}>
-        信用卡為示範畫面，不會送出卡號，也不會實際扣款。
-      </p>
-      <div className="form-row my-5  d-flex align-items-center">
-        <div className="col-2">
-          <h4>信用卡號</h4>
-        </div>
-        {[0, 1, 2, 3].map(i => (
-          <div className="col-2" key={i}>
-            <input type="text" className="form-control" maxLength="4" />
+    <div className="Mao-checkout-detail" id="creditCardInfo">
+      <p className="Mao-checkout-note">信用卡為示範畫面，不會送出卡號，也不會實際扣款。</p>
+      <div className="Mao-checkout-card-grid">
+        <div className="Mao-checkout-field Mao-checkout-card-number">
+          <label>信用卡號</label>
+          <div className="Mao-checkout-card-inputs">
+            {[0, 1, 2, 3].map(i => (
+              <input key={i} type="text" inputMode="numeric" className="form-control" maxLength="4" aria-label={`卡號第 ${i + 1} 段`} />
+            ))}
           </div>
-        ))}
-      </div>
-      <div className="form-row my-5 d-flex align-items-center">
-        <div className="col-2">
-          <h4>有效期限</h4>
         </div>
-        <div className="col-2 d-flex align-items-center">
-          <select className="custom-select mr-3">{getMonth()}</select>
-          <span>月</span>
+        <div className="Mao-checkout-field">
+          <label>有效期限</label>
+          <div className="Mao-checkout-inline">
+            <select className="custom-select" aria-label="月">{getMonth()}</select>
+            <span>月</span>
+            <select className="custom-select" aria-label="年">{getYear()}</select>
+            <span>年</span>
+          </div>
         </div>
-        <div className="col-3 d-flex align-items-center">
-          <select className="custom-select mr-3">{getYear()}</select>
-          <span>年</span>
-        </div>
-      </div>
-      <div className="form-row mt-3 d-flex align-items-center">
-        <div className="col-2">
-          <h4>檢核碼</h4>
-        </div>
-        <div className="col-5 d-flex align-items-center">
-          <input type="text" className="form-control mr-3 w-25" maxLength="3" />
-          <p style={{ width: '50%', margin: 0 }}>卡片背面，後三碼</p>
+        <div className="Mao-checkout-field">
+          <label>檢核碼</label>
+          <div className="Mao-checkout-inline">
+            <input type="text" inputMode="numeric" className="form-control Mao-checkout-cvc" maxLength="3" aria-label="檢核碼" />
+            <span className="Mao-checkout-hint">卡片背面後三碼</span>
+          </div>
         </div>
       </div>
     </div>
   )
-
-  const taxInfo = (
-    <div className="form-row mt-3 d-flex align-items-center">
-      <div className="col-2">
-        <h4>統一編號</h4>
-      </div>
-      <div className="col-10 d-flex align-items-center">
-        <input
-          type="text"
-          id="taxNo"
-          className="form-control mr-3 w-25"
-          maxLength="8"
-          value={form.taxNo}
-          onChange={e => {
-            setField('taxNo', e.target.value.replace(/[^0-9]/g, ''))
-            setErrors(er => ({ ...er, invoice: undefined }))
-          }}
-        />
-      </div>
-    </div>
-  )
-
-  const radioGroup = (name, options) =>
-    options.map(v => (
-      <div className="custom-control custom-radio mr-5" key={v.type}>
-        <input
-          type="radio"
-          className="custom-control-input"
-          name={name}
-          id={v.type}
-          checked={form[name] === v.type}
-          onChange={() => {
-            setField(name, v.type)
-            if (name === 'invoice') setErrors(e => ({ ...e, invoice: undefined }))
-          }}
-        />
-        <label className="custom-control-label" htmlFor={v.type}>
-          {v.name}
-        </label>
-      </div>
-    ))
 
   return (
     <>
-      <MaoAD />
-      <div className="Mao-form-outer-box">
-        <div className="Mao-orderInfo-form-contain-box">
-          <div className="form-row d-flex flex-column">
-            <h2 className="border-bottom p-3 mt-4">訂購人資料</h2>
-            <div className="col my-3">
-              <h4>訂購人姓名</h4>
+      <MaoAD step={2} />
+      <div className="Mao-checkout">
+        <div className="Mao-checkout-main">
+          <section className="Mao-checkout-section" id="checkout-buyer">
+            <h2 className="Mao-checkout-title">
+              <span className="Mao-checkout-num">1</span>訂購人資料
+            </h2>
+            <div className="Mao-checkout-grid">
+              {field(
+                'buyerName',
+                '訂購人姓名',
+                <input
+                  type="text"
+                  id="checkout-buyerName"
+                  className="form-control"
+                  placeholder="例如：王小明"
+                  autoComplete="name"
+                  value={form.buyerName}
+                  onChange={e => setField('buyerName', e.target.value)}
+                />
+              )}
+              {field(
+                'mobile',
+                '手機號碼',
+                <input
+                  type="tel"
+                  id="checkout-mobile"
+                  className="form-control"
+                  placeholder="09xxxxxxxx"
+                  inputMode="numeric"
+                  autoComplete="tel"
+                  maxLength="10"
+                  value={form.mobile}
+                  onChange={e => setField('mobile', e.target.value.replace(/[^0-9]/g, ''))}
+                />
+              )}
+            </div>
+            <div className="custom-control custom-checkbox Mao-checkout-same">
               <input
-                type="text"
-                id="buyerName"
-                className="form-control"
-                placeholder="訂購人姓名"
-                style={{ border: 'none', borderBottom: '1px solid #ddd' }}
-                value={form.buyerName}
-                onChange={e => setField('buyerName', e.target.value)}
+                type="checkbox"
+                className="custom-control-input"
+                id="customCheck1"
+                checked={sameAsMember}
+                onChange={e => fillMemberData(e.target.checked)}
               />
-              {errorText('buyerName')}
+              <label className="custom-control-label" htmlFor="customCheck1">
+                帶入會員資料
+              </label>
             </div>
-            <div className="col my-3">
-              <h4>訂購人電話</h4>
-              <input
-                type="text"
-                id="mobile"
-                className="form-control"
-                placeholder="手機號碼"
-                maxLength="10"
-                style={{ border: 'none', borderBottom: '1px solid #ddd' }}
-                value={form.mobile}
-                onChange={e => setField('mobile', e.target.value.replace(/[^0-9]/g, ''))}
-              />
-              {errorText('mobile')}
+          </section>
+
+          <section className="Mao-checkout-section" id="checkout-shipping">
+            <h2 className="Mao-checkout-title">
+              <span className="Mao-checkout-num">2</span>運送方式
+              <small className="Mao-checkout-title-note">運費一律 $100</small>
+            </h2>
+            {optionGroup('shipping', SHIP_TYPES)}
+            {form.shipping === 'HiLife' ? (
+              <div className="Mao-checkout-detail">
+                <div className={`Mao-checkout-field${errors.shipping ? ' has-error' : ''}`}>
+                  <label htmlFor="checkout-hilife">取貨門市</label>
+                  <input
+                    type="text"
+                    id="checkout-hilife"
+                    className="form-control"
+                    placeholder="萊爾富門市名稱，例如：大安和平門市"
+                    value={form.hiLifeStore}
+                    onChange={e => {
+                      setField('hiLifeStore', e.target.value)
+                      setErrors(er => ({ ...er, shipping: undefined }))
+                    }}
+                  />
+                </div>
+              </div>
+            ) : ''}
+            {form.shipping === 'Adress' ? (
+              <div className="Mao-checkout-detail">
+                <div className={`Mao-checkout-field${errors.shipping ? ' has-error' : ''}`}>
+                  <label htmlFor="checkout-address">收貨地址</label>
+                  <input
+                    type="text"
+                    id="checkout-address"
+                    className="form-control"
+                    placeholder="縣市、區、路名與門牌號碼"
+                    autoComplete="street-address"
+                    value={form.address}
+                    onChange={e => {
+                      setField('address', e.target.value)
+                      setErrors(er => ({ ...er, shipping: undefined }))
+                    }}
+                  />
+                </div>
+              </div>
+            ) : ''}
+            <div className="Mao-checkout-detail" style={{ display: form.shipping === 'Seven-store' ? 'block' : 'none' }}>
+              <div className={`Mao-checkout-store${choose711 ? ' is-chosen' : ''}`}>
+                {choose711 ? (
+                  <>
+                    <small>取貨門市</small>
+                    <b>{choose711}</b>
+                  </>
+                ) : (
+                  '請點選地圖上的綠色標記選擇取貨門市'
+                )}
+              </div>
+              <div id="mapid" className="Mao-checkout-map" />
             </div>
-          </div>
-          <div className="custom-control custom-checkbox">
-            <input
-              type="checkbox"
-              className="custom-control-input"
-              id="customCheck1"
-              checked={sameAsMember}
-              onChange={e => fillMemberData(e.target.checked)}
-            />
-            <label className="custom-control-label" htmlFor="customCheck1">
-              同會員資料
-            </label>
-          </div>
+            {errorText('shipping')}
+          </section>
 
-          <div>
-            <div className="form-row d-flex flex-column my-5">
-              <h2 className="border-bottom p-3">運送方式</h2>
-            </div>
-            <div className="d-flex">{radioGroup('shipping', SHIP_TYPES)}</div>
-          </div>
+          <section className="Mao-checkout-section" id="checkout-payment">
+            <h2 className="Mao-checkout-title">
+              <span className="Mao-checkout-num">3</span>付款方式
+            </h2>
+            {optionGroup('payment', PAY_TYPES)}
+            {errorText('payment')}
+            {form.payment === 'CreditCard' ? CreditCardInfo : ''}
+          </section>
 
-          {form.shipping === 'HiLife' ? (
-            <input
-              type="text"
-              className="form-control mt-3"
-              placeholder="萊爾富門市名稱，例如：大安和平門市"
-              value={form.hiLifeStore}
-              onChange={e => setField('hiLifeStore', e.target.value)}
-            />
-          ) : ''}
-          {form.shipping === 'Adress' ? (
-            <input
-              type="text"
-              className="form-control mt-3"
-              placeholder="收貨地址"
-              value={form.address}
-              onChange={e => setField('address', e.target.value)}
-            />
-          ) : ''}
-
-          <div style={{ display: form.shipping === 'Seven-store' ? 'block' : 'none' }}>
-            <label style={{ marginTop: '15px', fontSize: '20px' }}>
-              你選擇的門市：{choose711 || '請點選地圖上的門市'}
-            </label>
-            <div id="mapid" style={{ height: '40vh', width: '30vw', marginTop: '10px' }} />
-          </div>
-          {errorText('shipping')}
-
-          <div>
-            <div className="form-row d-flex flex-column my-5">
-              <h2 className="border-bottom p-3" style={{ display: 'block' }}>
-                選擇付款方式
-              </h2>
-            </div>
-            <div className="d-flex">{radioGroup('payment', PAY_TYPES)}</div>
-          </div>
-          {errorText('payment')}
-          {form.payment === 'CreditCard' ? CreditCardInfo : ''}
-
-          <div className="form-row d-flex flex-column">
-            <div className="form-row d-flex flex-column mt-5">
-              <h2 className="border-bottom p-3" style={{ display: 'block' }}>
-                發票
-              </h2>
-            </div>
-            <div className="d-flex ">{radioGroup('invoice', INVOICE_TYPES)}</div>
-            {form.invoice === 'company' ? taxInfo : ''}
+          <section className="Mao-checkout-section" id="checkout-invoice">
+            <h2 className="Mao-checkout-title">
+              <span className="Mao-checkout-num">4</span>發票
+            </h2>
+            {optionGroup('invoice', INVOICE_TYPES)}
+            {form.invoice === 'company' ? (
+              <div className="Mao-checkout-detail">
+                <div className={`Mao-checkout-field Mao-checkout-taxno${errors.invoice ? ' has-error' : ''}`}>
+                  <label htmlFor="taxNo">統一編號</label>
+                  <input
+                    type="text"
+                    id="taxNo"
+                    className="form-control"
+                    inputMode="numeric"
+                    placeholder="8 碼數字"
+                    maxLength="8"
+                    value={form.taxNo}
+                    onChange={e => {
+                      setField('taxNo', e.target.value.replace(/[^0-9]/g, ''))
+                      setErrors(er => ({ ...er, invoice: undefined }))
+                    }}
+                  />
+                </div>
+              </div>
+            ) : ''}
             {errorText('invoice')}
-          </div>
-          <br />
-          <div className="d-flex justify-content-center my-4">
-            <Link
-              to="/member/ShopCartList"
-              className="Mao-order-Info-btn Mao-order-btn-color-white"
-            >
-              上一步：回購物車
-            </Link>
-            {/* 2026 修正：原本這裡和右側金額框各有一顆結帳按鈕（功能相同），只保留右側固定在畫面上的「確認結帳」 */}
-          </div>
+          </section>
+
+          {/* 確認結帳與回購物車都在金額框裡（手機上金額框接在表單下方） */}
         </div>
-        <MaoCartShopTotal
-          sendOrder={POSTorderInfo}
-          submitting={submitting}
-          onSelectCoupon={id => setCouponItemId(id)}
-          postDiscount={() => {}}
-          CatchCoupon={() => {}}
-        />
+        <aside className="Mao-checkout-aside">
+          <MaoCartShopTotal
+            sendOrder={POSTorderInfo}
+            submitting={submitting}
+            onSelectCoupon={id => setCouponItemId(id)}
+            postDiscount={() => {}}
+            CatchCoupon={() => {}}
+          />
+        </aside>
       </div>
     </>
   )

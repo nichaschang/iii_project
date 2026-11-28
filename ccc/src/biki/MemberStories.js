@@ -45,8 +45,8 @@ function MemberStories(props){
                 <Col lg={9} className='bk-member-main-container'>
                     <div className='bk-story-top'>
                         <h3>我的故事</h3>
-                        <Link to='/member/upload-stories'>
-                            <button className='bk-hover'>去寫故事</button>
+                        <Link to='/story-editor/new'>
+                            <button className='bk-hover'>寫新故事</button>
                         </Link>
                     </div>
                     <ul className='bk-story-list'>

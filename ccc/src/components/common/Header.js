@@ -47,6 +47,7 @@ function Header(props) {
       localStorage.removeItem('userdata')
       localStorage.removeItem('userId')
       localStorage.removeItem('cartItem')
+      localStorage.removeItem('cartOwner') // 2026 會員購物車：會員購物車留在伺服器，下次登入再載入
       localStorage.removeItem('selectedCouponId') // 2026 修正：登出時一併清掉選好的折價券
       localStorage.removeItem('hisitem')
       // 2026 修正：一併清除伺服器端的登入 session，完成後才跳轉

@@ -74,6 +74,8 @@ app.use('/home', require(__dirname + '/home'))
 //backend
 app.use('/backend', require(__dirname + '/backend'))
 
+// 2026 訂單狀態流程：訂單管理（店家端，需管理員帳號）
+app.use('/api/admin', require(__dirname + '/adminOrders'))
 // 2026 商品 API 重構：新版 REST 路由（/api/categories、/api/products）
 app.use('/api', require(__dirname + '/products'))
 

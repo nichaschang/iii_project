@@ -1,25 +1,545 @@
 @import '../../css/main.scss';
 @import '../../css/variables.scss';
 
-.querysubmit {
-  text-align: right;
-  @include buttonTheme(blackStyle);
-  font-size: $font-xs;
-  margin-right: 30px;
+// 交易紀錄頁（2026 改寫：篩選列＋訂單卡片，手機、平板、桌機都能閱讀）
+
+.memberorder {
+  min-width: 0;
+  padding-bottom: 80px;
+}
+.irene-order-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #ccc;
+  h3 {
+    margin: 0;
+  }
+  span {
+    color: #666;
+    font-size: 14px;
+  }
 }
 
-.irene_memberorder_list table {
-  // margin: 50px 30px 0 -10px;
+// 篩選列
+.irene-order-filter {
+  background: $white;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+}
+.irene-order-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+  button {
+    padding: 6px 16px;
+    border: 1px solid #ccc;
+    border-radius: 999px;
+    background: $white;
+    color: #333;
+    font-size: 14px;
+    cursor: pointer;
+    &:hover {
+      border-color: #888;
+    }
+    &.is-active {
+      background: $black;
+      border-color: $black;
+      color: $white;
+    }
+  }
+}
+.irene-order-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 20px;
+}
+.irene-order-field {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  > span {
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 6px;
+  }
+  .form-control {
+    height: 40px;
+    border-radius: 6px;
+    font-size: 16px; // iPhone 點輸入框時不自動放大
+  }
+}
+.irene-order-dates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  .react-datepicker-wrapper {
+    width: 140px;
+  }
+}
+.irene-order-search {
+  flex: 1;
+  min-width: 200px;
+}
+.irene-order-reset {
+  height: 40px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: #555;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+  &:hover {
+    color: $black;
+  }
+}
+
+// 訂單卡片
+.irene-order-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.irene-order-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px 28px;
+  background: $white;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+}
+.irene-order-card-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.irene-order-card-id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  b {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+  small {
+    color: #666;
+    font-size: 13px;
+  }
+}
+.irene-order-status {
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: bold;
+  white-space: nowrap;
+  &.is-pending {
+    background: #fff3cd;
+    color: #7a5b00;
+  }
+  &.is-done {
+    background: #e3f6ee;
+    color: #18794e;
+  }
+  &.is-returned {
+    background: #eee;
+    color: #555;
+  }
+}
+.irene-order-card-sum {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  span {
+    color: #666;
+    font-size: 13px;
+  }
+  b {
+    font-size: 18px;
+  }
+}
+.irene-order-card-actions {
+  display: flex;
+  gap: 8px;
+  button {
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: $white;
+    color: #555;
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+    &:hover {
+      border-color: #888;
+      color: $black;
+    }
+    &.is-primary {
+      background: $black;
+      border-color: $black;
+      color: $white;
+      &:hover {
+        opacity: 0.85;
+        color: $white;
+      }
+    }
+  }
+}
+.irene-order-empty {
+  padding: 48px 20px;
   text-align: center;
-  vertical-align: middle;
-  margin-right: 20px;
+  color: #666;
+  background: $white;
+  border: 1px dashed #ccc;
+  border-radius: 8px;
 }
 
-.irene_memberorder_list {
-  .irene-memberreturnbtn,
-  .irene-membercommentbtn {
-    @include buttonTheme(blackStyle);
-    font-size: $font-xs;
-    border-radius: 10%;
+// 明細彈窗
+.irene-order-modal-title {
+  display: flex;
+  flex-direction: column;
+  font-size: 20px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+  small {
+    font-size: 13px;
+    font-weight: normal;
+    color: #666;
+  }
+}
+.irene-order-modal-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  color: #555;
+  font-size: 14px;
+}
+.irene-order-modal-items {
+  margin-top: 16px;
+}
+
+// 平板：卡片改成兩列（上：編號與狀態／金額；下：按鈕）
+@media (max-width: 991px) {
+  .irene-order-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .irene-order-card-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
+// 手機
+@media (max-width: 640px) {
+  .memberorder {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .irene-order-filter {
+    padding: 14px;
+  }
+  .irene-order-fields {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .irene-order-dates .react-datepicker-wrapper {
+    width: auto;
+    flex: 1;
+  }
+  .irene-order-search {
+    min-width: 0;
+  }
+  .irene-order-reset {
+    align-self: flex-end;
+    height: auto;
+  }
+  .irene-order-card {
+    padding: 14px;
+  }
+  .irene-order-card-main {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .irene-order-card-actions {
+    button {
+      flex: 1;
+      padding: 0 8px;
+    }
+    .is-primary {
+      flex: 2;
+    }
+  }
+  .irene-order-modal-meta {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+  .irene-order-modal-items .Mao-cart-item-side {
+    justify-content: flex-end;
+  }
+}
+
+// 2026 訂單狀態流程
+.irene-order-card-hint {
+  grid-column: 1 / -1;
+  justify-self: end;
+  margin-top: -4px;
+  color: #6b3fa0;
+  font-size: 12px;
+}
+.irene-order-modal-sub {
+  margin: 20px 0 10px;
+  font-size: 14px;
+  font-weight: bold;
+  color: #555;
+}
+
+// ===== 2026 改版：篩選區 =====
+.irene-order-filter {
+  padding: 14px 16px 10px;
+}
+.irene-order-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.irene-order-filter .irene-order-search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: block;
+  svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #888;
+    pointer-events: none;
+  }
+  .form-control {
+    height: 40px;
+    padding-left: 36px;
+    border-radius: 6px;
+    font-size: 16px;
+  }
+}
+.irene-order-period {
+  flex: 0 0 140px;
+  height: 40px;
+  border-radius: 6px;
+  font-size: 15px;
+}
+.irene-order-filter .irene-order-reset {
+  flex: 0 0 auto;
+  height: 40px;
+}
+.irene-order-filter .irene-order-dates {
+  margin-top: 10px;
+  .react-datepicker-wrapper {
+    width: 150px;
+  }
+  .form-control {
+    height: 40px;
+    border-radius: 6px;
+    font-size: 16px;
+  }
+}
+.irene-order-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-top: 12px;
+  padding-bottom: 4px;
+  button {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border: 1px solid #ccc;
+    border-radius: 999px;
+    background: #fff;
+    color: #333;
+    font-size: 14px;
+    cursor: pointer;
+    span {
+      min-width: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #eee;
+      font-size: 12px;
+      text-align: center;
+    }
+    &.is-empty {
+      color: #aaa;
+    }
+    &.is-active {
+      background: #050505;
+      border-color: #050505;
+      color: #fff;
+      span {
+        background: rgba(255, 255, 255, 0.25);
+      }
+    }
+  }
+}
+.irene-order-result {
+  margin: -8px 0 12px;
+  color: #666;
+  font-size: 13px;
+}
+
+// ===== 2026 改版：訂單卡片固定按鈕位置 =====
+// 欄位：訂單資訊（彈性）｜金額（固定寬）｜操作（三個固定位置）
+.irene-order-card {
+  grid-template-columns: minmax(0, 1fr) 120px auto;
+}
+.irene-order-card-sum {
+  width: 120px;
+}
+.irene-order-card-actions {
+  display: grid;
+  grid-template-columns: 96px 96px 36px;
+  gap: 8px;
+  .irene-order-slot,
+  > button {
+    width: 100%;
+    padding: 0 8px;
+  }
+  .irene-order-slot.is-blank {
+    display: block;
+    height: 36px;
+  }
+}
+.irene-order-more {
+  position: relative;
+}
+.irene-order-card-actions .irene-order-more-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 18px;
+}
+.irene-order-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  min-width: 180px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  button {
+    display: block;
+    width: 100%;
+    height: auto !important;
+    padding: 8px 10px !important;
+    border: none !important;
+    border-radius: 6px !important;
+    background: none !important;
+    color: #333 !important;
+    font-size: 14px;
+    text-align: left;
+    white-space: nowrap;
+    &:hover {
+      background: #f4f4f4 !important;
+    }
+  }
+}
+
+@media (max-width: 991px) {
+  .irene-order-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .irene-order-card-actions {
+    justify-content: end;
+  }
+}
+@media (max-width: 640px) {
+  .irene-order-toolbar {
+    flex-wrap: wrap;
+  }
+  .irene-order-filter .irene-order-search {
+    flex: 1 0 100%;
+  }
+  .irene-order-period {
+    flex: 1;
+  }
+  .irene-order-card-sum {
+    width: auto;
+  }
+  // 手機：三個位置一樣固定，查看明細最寬
+  .irene-order-card-actions {
+    grid-template-columns: 1fr 1fr 40px;
+    .irene-order-slot,
+    > button {
+      flex: none;
+    }
+  }
+  .irene-order-card-actions .irene-order-more-btn {
+    width: 40px;
+  }
+}
+
+// ===== 2026：取消訂單、申請退貨移進「更多」選單 =====
+// 卡片只剩兩個固定位置：[查看明細][⋯]
+.irene-order-card-actions {
+  grid-template-columns: 96px 36px;
+}
+.irene-order-menu {
+  li.is-divided {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid #eee;
+  }
+  button.is-danger {
+    color: #b42318 !important;
+    &:hover {
+      background: #fdf1f0 !important;
+    }
+  }
+}
+// 明細視窗：取消／退貨是左下角的紅色文字連結
+.irene-order-modal-danger {
+  margin-right: auto;
+  display: flex;
+  gap: 16px;
+  button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: #b42318;
+    font-size: 14px;
+    text-decoration: underline;
+    cursor: pointer;
+    &:hover {
+      color: #8c1a12;
+    }
+  }
+}
+@media (max-width: 640px) {
+  .irene-order-card-actions {
+    grid-template-columns: 1fr 40px;
   }
 }

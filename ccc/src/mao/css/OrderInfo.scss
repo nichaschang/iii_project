@@ -1,78 +1,587 @@
 @import '../../css/variables.scss';
 
+// 2026 結帳頁版面：左側表單分成四個編號區塊，右側金額框；平板以下改成上下排列
+
+// 未登入或購物車為空時的提示
 .Mao-form-outer-box {
-  width: 1300px;
+  width: 100%;
+  max-width: 1300px;
   display: flex;
-  margin: 100px auto;
-  margin-bottom: 150px;
-}
-.Mao-orderInfo-form-contain-box{
-  padding:16px 24px;
-  width: 950px;
-  // height: calc( 100% + 40px);
-  border: 1px solid #ddd;
-  background: $white;
-
-}
-#creditCardInfo {
-  opacity: 1;
-}
-.Mao-prompt-word {
-  color: #f00;
-  margin: 15px 0px;
-}
-.Mao-form-box {
-  width: 950px;
-  background: $white;
-  padding: 30px;
+  margin: 100px auto 150px;
 }
 
-.Mao-form-type-box {
-  margin: 30px 0px;
-}
-
-.Mao-form-btn-send {
+.Mao-checkout {
   display: flex;
-  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 40px auto 120px;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+.Mao-checkout-main {
+  flex: 1;
+  min-width: 0;
+}
+.Mao-checkout-aside {
+  flex: 0 0 320px;
+  position: sticky;
+  top: 120px;
+  // 金額框本身也有 sticky，放在 aside 裡改由 aside 固定
+  .Mao-total-box {
+    position: static;
+    width: 100%;
+    margin: 0;
+    max-height: none;
+    padding: 8px 16px 16px;
+    box-sizing: border-box;
+  }
+  .Mao-total-box {
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+  }
+  .Mao-total-box-btn,
+  .Mao-total-box-btn-black {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  // 商品清單原本固定 650px 高，商品少時下方一大片空白
+  .Mao-shopCart-item-text-box {
+    height: auto;
+    max-height: 320px;
+    overflow-y: auto;
+    margin-top: 12px;
+  }
+  .Mao-shopCart-item-text > img {
+    width: 96px;
+    height: 96px;
+  }
+  .Mao-shopCart-item-text p {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 4px;
+  }
+}
+
+.Mao-checkout-section {
+  background: $white;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 24px 28px 28px;
+  margin-bottom: 20px;
+  scroll-margin-top: 120px; // 捲到錯誤區塊時不要被固定的導覽列擋住
+}
+.Mao-checkout-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 22px;
+  font-weight: bold;
+  margin: 0 0 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #eee;
+}
+.Mao-checkout-num {
+  display: inline-flex;
   justify-content: center;
   align-items: center;
-  height: 80px;
-  width: 500px;
-  margin: 30px auto;
-  transition: 0.5s;
-  //   @include buttonTheme(blackStyle);
-}
-.Mao-form-btn-send:hover {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: $black;
   color: $white;
-  opacity: 0.7;
+  font-size: 15px;
+}
+.Mao-checkout-title-note {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: normal;
+  color: #666;
 }
 
-.Mao-form-input-text {
-  display: none;
-  border: none;
-  border-bottom: 1px solid $grey;
+// 輸入欄位
+.Mao-checkout-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 24px;
+}
+.Mao-checkout-field {
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #333;
+  }
+  .form-control,
+  .custom-select {
+    height: 46px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 16px; // 16px 以上，iPhone 點輸入框時才不會自動放大
+    &:focus {
+      border-color: $blue;
+      box-shadow: 0 0 0 3px rgba(10, 195, 174, 0.2);
+    }
+  }
+  &.has-error .form-control {
+    border-color: #d33;
+  }
+}
+.Mao-checkout-required {
+  font-size: 12px;
+  font-weight: normal;
+  color: #d33;
+}
+.Mao-checkout-same {
+  margin-top: 16px;
+}
+.Mao-checkout-error {
+  color: #d33;
+  font-size: 14px;
+  margin: 8px 0 0;
+}
+.Mao-checkout-note {
+  color: #8a6d00;
+  background: #fff8e1;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 14px;
+  margin: 0 0 16px;
+}
+.Mao-checkout-hint {
+  color: #666;
+  font-size: 14px;
+  white-space: nowrap;
 }
 
-.Mao-order-Info-btn{
-  width:30%;
-  padding:16px;
-  margin:14px 20px;
-  text-align: center;
-} 
-
-.Mao-order-btn-color-white{
+// 選項卡片
+.Mao-checkout-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.Mao-checkout-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
   background: $white;
-  border:1px solid $black;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  input {
+    margin-top: 4px;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    accent-color: $black;
+  }
+  &:hover {
+    border-color: #888;
+  }
+  &.is-checked {
+    border: 2px solid $black;
+    padding: 13px 15px; // 外框加粗時內容不位移
+    background: #f6f6f6;
+  }
+}
+.Mao-checkout-option-text {
+  display: flex;
+  flex-direction: column;
+  b {
+    font-size: 16px;
+  }
+  small {
+    margin-top: 2px;
+    color: #666;
+    font-size: 13px;
+  }
+}
+
+// 選項下方的補充欄位（門市、地址、卡號、統編）
+.Mao-checkout-detail {
+  margin-top: 16px;
+  padding: 16px;
+  background: #fafafa;
+  border-radius: 8px;
+}
+.Mao-checkout-store {
+  padding: 12px 14px;
+  border: 1px dashed #bbb;
+  border-radius: 6px;
+  background: $white;
+  color: #666;
+  margin-bottom: 12px;
+  &.is-chosen {
+    border: 1px solid $blue;
+    color: $black;
+    display: flex;
+    flex-direction: column;
+    small {
+      color: #666;
+    }
+  }
+}
+.Mao-checkout-map {
+  width: 100%;
+  height: 360px;
+  border-radius: 6px;
+}
+.Mao-checkout-card-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 24px;
+}
+.Mao-checkout-card-number {
+  grid-column: 1 / -1;
+}
+.Mao-checkout-card-inputs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 420px;
+}
+.Mao-checkout-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  .custom-select {
+    width: auto;
+    min-width: 84px;
+  }
+}
+.Mao-checkout-cvc {
+  width: 90px !important;
+}
+.Mao-checkout-taxno .form-control {
+  max-width: 220px;
+}
+
+.Mao-checkout-actions {
+  display: flex;
+  justify-content: flex-start;
+  .Mao-order-Info-btn {
+    width: auto;
+    margin: 0;
+    padding: 12px 28px;
+    border-radius: 6px;
+  }
+}
+
+.Mao-order-Info-btn {
+  width: 30%;
+  padding: 16px;
+  margin: 14px 20px;
+  text-align: center;
+}
+.Mao-order-btn-color-white {
+  background: $white;
+  border: 1px solid $black;
   color: $black;
-  &:hover{
+  &:hover {
+    color: $black;
+    background: #f2f2f2;
+    text-decoration: none;
+  }
+}
+.Mao-order-btn-color-black {
+  background: $black;
+  border: 1px solid $black;
+  color: $white;
+  &:hover {
+    color: $white;
+  }
+}
+
+// 平板以下：金額框移到表單下方，整頁單欄
+@media (max-width: 991px) {
+  .Mao-checkout {
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 24px;
+  }
+  .Mao-checkout-aside {
+    position: static;
+    flex: none;
+    width: 100%;
+  }
+}
+
+// 手機
+@media (max-width: 640px) {
+  .Mao-checkout {
+    padding: 0 12px;
+    gap: 16px;
+  }
+  .Mao-checkout-section {
+    padding: 18px 16px 20px;
+    margin-bottom: 14px;
+  }
+  .Mao-checkout-title {
+    font-size: 19px;
+  }
+  .Mao-checkout-grid,
+  .Mao-checkout-card-grid,
+  .Mao-checkout-options {
+    grid-template-columns: 1fr;
+  }
+  .Mao-checkout-map {
+    height: 280px;
+  }
+  .Mao-checkout-actions .Mao-order-Info-btn {
+    width: 100%;
+  }
+  .Mao-form-outer-box {
+    margin: 60px auto;
+  }
+}
+
+// ===== 購物車頁（2026 改寫，與結帳頁共用 .Mao-checkout 版面） =====
+.Mao-cart-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.Mao-cart-item {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  gap: 16px 20px;
+  align-items: center;
+  padding: 18px 0;
+  border-bottom: 1px solid #eee;
+  &:first-child {
+    padding-top: 4px;
+  }
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+}
+.Mao-cart-item-img img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #fafafa;
+}
+.Mao-cart-item-main {
+  min-width: 0;
+}
+.Mao-cart-item-name {
+  display: block;
+  color: $black;
+  font-size: 16px;
+  font-weight: bold;
+  line-height: 1.4;
+  &:hover {
+    color: $black;
+    text-decoration: underline;
+  }
+}
+.Mao-cart-item-price {
+  margin-top: 4px;
+  color: #666;
+  font-size: 14px;
+}
+.Mao-cart-item-actions {
+  display: flex;
+  gap: 16px;
+  margin-top: 10px;
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #666;
+    font-size: 14px;
+    cursor: pointer;
+    &:hover {
+      color: $black;
+      text-decoration: underline;
+    }
+  }
+}
+.Mao-cart-item-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.Mao-cart-qty {
+  display: inline-flex;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  overflow: hidden;
+  button {
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: #f4f4f4;
+    color: $black; // 全站按鈕預設白字，這裡要指定
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    &:hover:not(:disabled) {
+      background: #e6e6e6;
+    }
+    &:disabled {
+      color: #bbb;
+      cursor: default;
+    }
+  }
+  input {
+    width: 48px;
+    height: 36px;
+    border: none;
+    border-left: 1px solid #ccc;
+    border-right: 1px solid #ccc;
+    text-align: center;
+    font-size: 16px;
+    outline: none;
+  }
+}
+.Mao-cart-item-subtotal {
+  font-size: 17px;
+}
+.Mao-cart-empty {
+  text-align: center;
+  .Mao-CartNoItem-shoplist h3 {
+    font-size: 20px;
+  }
+  .Mao-order-Info-btn {
+    display: inline-block;
+    width: auto;
+    margin: 8px 0 0;
+    padding: 12px 40px;
+    border-radius: 6px;
+  }
+}
+.Mao-cart-ad {
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+@media (max-width: 991px) {
+  // 平板以下：沒有商品時右側的廣告圖不顯示
+  .Mao-cart-ad {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .Mao-cart-item {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .Mao-cart-item-img img {
+    width: 72px;
+    height: 72px;
+  }
+  // 手機：數量與小計移到商品下方，左右排開
+  .Mao-cart-item-side {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+
+// ===== 結帳頁金額框：商品明細 → 金額 → 確認結帳 → 回購物車 =====
+.Mao-summary-items {
+  margin: 4px 0 14px;
+  border-bottom: 1px solid #eee;
+  summary {
+    padding: 8px 0 12px;
+    font-size: 14px;
+    color: #444;
+    cursor: pointer;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 8px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+  li {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 6px 0;
+  }
+  img {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    border-radius: 4px;
+    background: #fafafa;
+  }
+  li > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  a {
+    color: $black;
+    font-size: 13px;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  small {
+    color: #666;
+  }
+}
+.Mao-summary-actions {
+  margin-top: 4px;
+  text-align: center;
+}
+.Mao-summary-submit {
+  display: block;
+  width: 100%;
+  height: 52px;
+  border: none;
+  border-radius: 6px;
+  background: $black;
+  color: $white;
+  font-size: 17px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+  &:hover:not(:disabled) {
+    opacity: 0.85;
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: wait;
+  }
+}
+.Mao-summary-note {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  color: #888;
+}
+.Mao-summary-back {
+  display: inline-block;
+  padding: 6px 0;
+  font-size: 14px;
+  color: #555;
+  &:hover {
     color: $black;
   }
-}
-.Mao-order-btn-color-black{
-  background: $black;
-  border:1px solid $black;
-  &:hover{
-    color:$white
-  }
-  color: $white;
 }

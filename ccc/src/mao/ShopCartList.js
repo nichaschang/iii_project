@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import './css/mao.scss'
 import './css/ShopCartList.scss'
 import MaoCartShopTotal from './component/MaoCartShopTotal'
-import { withRouter } from 'react-router-dom'
+import { withRouter, Link } from 'react-router-dom'
 import { connect } from 'react-redux'
 import { bindActionCreators } from 'redux'
 import {
@@ -20,24 +20,12 @@ import ProductSlide from './ProductSlide'
 import { FaRegTrashAlt } from 'react-icons/fa'
 import { FiHeart } from 'react-icons/fi'
 import MaoAD from './component/MaoAD'
-import './css/MaoAD.scss'
+import './css/OrderInfo.scss' // 與結帳頁共用版面（.Mao-checkout）
 import PicSlide from './component/PicSlide'
 import MaoMoveIcon from './MaoMoveIcon'
 
 function ShopCartList(props) {
-
-
-  const [loaded, setLoaded] = useState(false)
-  const [newItem,setNewItem] =useState(false)
-  const currentHisitem = localStorage.getItem('hisitem') || []
-  
-  useEffect(() => {
-    setLoaded(true)
-  }, [])
-
-
-
-
+  const [newItem, setNewItem] = useState(false)
   const mb_id = localStorage.getItem('userId') || 0
 
   // 下次購買（2026 修正）：移到會員收藏資料表，收藏頁才看得到；未登入時不移除
@@ -50,103 +38,99 @@ function ShopCartList(props) {
     props.DelCartItem(i, props.AddItem)
   }
 
-  // 購物車內容
-  const dataList = props.AddItem.map((v, i) => {
-    return (
-      <li key={v.itemId} className="Mao-shopcart-check-item">
-        <img
-          src={`/chin-img/images/${v.itemName}/${v.itemImg}`}
-          alt=""
-          style={{ width: '100px', height: '100px' }}
-        />
-        <div className="Mao-shopcart-check-item-info">
-          <p>{v.itemName}</p>
-          <div>
-            <p style={{ width: '25%' }}>{v.itemPrice}</p>
-            <div className="Mao-shopcart-check-item-count">
-              <button
-                className="Mao-btn-amount"
-                onClick={() => {
-                  props.AddCartItem(false, v.itemId, props.AddItem)
-                }}
-              >
-                -
-              </button>
-              <input
-                placeholder=""
-                value={v.count}
-                type="text"
-                inputMode="numeric"
-                onChange={e => {
-                  // 可直接輸入數量，限制在 1～庫存
-                  const typed = e.target.value.replace(/[^0-9]/g, '')
-                  if (typed !== '') props.SetCartItemCount(v.itemId, typed, props.AddItem)
-                }}
-              />
-              <button
-                className="Mao-btn-amount"
-                onClick={() => {
-                  props.AddCartItem(true, v.itemId, props.AddItem)
-                }}
-              >
-                +
-              </button>
-            </div>
-          </div>
-        </div>
-        <div className="Mao-shopcart-check-item-action">
-          <button
-            className="Mao-btn-amount-whiteDel Mao-btn-amount-white-my"
-            onClick={() => {
-              props.DelCartItem(i, props.AddItem)
-            }}
-          >
-            <FaRegTrashAlt
-              className="Mao-del-img"
-            />
-            <span>刪除</span>
-            <div className="Mao-btn-show"></div>
-            <div className="Mao-btn-showL"></div>
+  // 價格字串（例如 "$25,495"）轉數字，用來算品項小計
+  const priceOf = v => Number(String(v.itemPrice).replace(/[^0-9.]/g, '')) || 0
+  const money = n => '$' + Math.round(n).toLocaleString('en-US')
+  const itemCount = props.AddItem.reduce((sum, v) => sum + (Number(v.count) || 0), 0)
+
+  // 購物車內容（2026 改寫：商品卡片，顯示單價與品項小計，名稱與圖片可點回商品頁）
+  const dataList = props.AddItem.map((v, i) => (
+    <li key={v.itemId} className="Mao-cart-item">
+      <Link to={`/commidty/${v.itemId}`} className="Mao-cart-item-img">
+        <img src={`/chin-img/images/${v.itemName}/${v.itemImg}`} alt={v.itemName} />
+      </Link>
+      <div className="Mao-cart-item-main">
+        <Link to={`/commidty/${v.itemId}`} className="Mao-cart-item-name">
+          {v.itemName}
+        </Link>
+        <div className="Mao-cart-item-price">單價 {money(priceOf(v))}</div>
+        <div className="Mao-cart-item-actions">
+          <button type="button" onClick={() => props.DelCartItem(i, props.AddItem)}>
+            <FaRegTrashAlt />
+            刪除
           </button>
-          <button
-            className="Mao-btn-amount-whiteLike Mao-btn-amount-white-my"
-            onClick={() => {
-              moveToFavorite(i, v)
-            }}
-          >
-            <FiHeart className="Mao-btn-in-favor"/>
-            <span>下次購買</span>
-            <div className="Mao-btn-show"></div>
-            <div className="Mao-btn-showL"></div>
+          <button type="button" onClick={() => moveToFavorite(i, v)}>
+            <FiHeart />
+            下次購買
           </button>
         </div>
-      </li>
-    )
-  })
-  // 如果沒有購物車內沒有品項顯示的畫面
-  const CartNoItem = (
-    <div>
-      <MaoMoveIcon />
       </div>
-  )
-  const CartNoItemTotal = <div className="Mao-Total-Box-none"></div>
-  const ADrand =<PicSlide />
-  const [getCard,setGetCard]=useState(false)
+      <div className="Mao-cart-item-side">
+        <div className="Mao-cart-qty" role="group" aria-label="數量">
+          <button
+            type="button"
+            aria-label="減少數量"
+            disabled={Number(v.count) <= 1}
+            onClick={() => props.AddCartItem(false, v.itemId, props.AddItem)}
+          >
+            −
+          </button>
+          <input
+            value={v.count}
+            type="text"
+            inputMode="numeric"
+            aria-label="數量"
+            onChange={e => {
+              // 可直接輸入數量，限制在 1～庫存
+              const typed = e.target.value.replace(/[^0-9]/g, '')
+              if (typed !== '') props.SetCartItemCount(v.itemId, typed, props.AddItem)
+            }}
+          />
+          <button
+            type="button"
+            aria-label="增加數量"
+            onClick={() => props.AddCartItem(true, v.itemId, props.AddItem)}
+          >
+            +
+          </button>
+        </div>
+        <b className="Mao-cart-item-subtotal">{money(priceOf(v) * (Number(v.count) || 0))}</b>
+      </div>
+    </li>
+  ))
 
   return (
     <>
-      <div className="Mao-shopcart-list-outsidest">
-        <ul className="Mao-shopcart-check-item-ul">
-          {props.AddItem.length > 0 ? dataList :
-      <MaoMoveIcon />}
-        </ul>
-        {props.AddItem.length > 0 ? <MaoCartShopTotal /> : ADrand}
+      <MaoAD step={1} />
+      <div className="Mao-checkout Mao-cart">
+        <div className="Mao-checkout-main">
+          {props.AddItem.length > 0 ? (
+            <section className="Mao-checkout-section">
+              <h2 className="Mao-checkout-title">
+                購物車
+                <small className="Mao-checkout-title-note">共 {itemCount} 件商品</small>
+              </h2>
+              <ul className="Mao-cart-list">{dataList}</ul>
+            </section>
+          ) : (
+            <section className="Mao-checkout-section Mao-cart-empty">
+              <MaoMoveIcon />
+              <Link to="/watch" className="Mao-order-Info-btn Mao-order-btn-color-black">
+                前往購物
+              </Link>
+            </section>
+          )}
+        </div>
+        <aside className="Mao-checkout-aside">
+          {props.AddItem.length > 0 ? <MaoCartShopTotal /> : <div className="Mao-cart-ad"><PicSlide /></div>}
+        </aside>
       </div>
-      <ProductSlide 
-      getdata={newItem} //hook
-      sendData={items=>{ //func
-        setNewItem(items)
-      }}
+      <ProductSlide
+        getdata={newItem} //hook
+        sendData={items => {
+          //func
+          setNewItem(items)
+        }}
       />
     </>
   )

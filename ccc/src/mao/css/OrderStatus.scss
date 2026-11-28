@@ -1,0 +1,87 @@
+@import '../../css/variables.scss';
+
+// 2026 訂單狀態流程：狀態標籤與狀態歷程（交易紀錄、訂單完成頁、訂單管理頁共用）
+.Mao-status {
+  display: inline-block;
+  flex: 0 0 auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.Mao-status,
+.Mao-timeline-dot {
+  &.is-pending {
+    background: #fff3cd;
+    color: #7a5b00;
+  }
+  &.is-shipped {
+    background: #e3eefc;
+    color: #1d4f91;
+  }
+  &.is-delivered {
+    background: #e3f6ee;
+    color: #18794e;
+  }
+  &.is-done {
+    background: #d5f0e3;
+    color: #0f5c39;
+  }
+  &.is-cancelled {
+    background: #eee;
+    color: #666;
+  }
+  &.is-returned {
+    background: #f3e8fd;
+    color: #6b3fa0;
+  }
+}
+
+.Mao-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  li {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    padding-bottom: 14px;
+    // 每個點之間的直線
+    &:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      left: 6px;
+      top: 16px;
+      bottom: 0;
+      width: 2px;
+      background: #e5e5e5;
+    }
+    > div {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    b {
+      font-size: 14px;
+      color: #555;
+    }
+    small {
+      color: #888;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+    &.is-latest b {
+      color: $black;
+    }
+  }
+}
+.Mao-timeline-dot {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  box-sizing: border-box;
+}

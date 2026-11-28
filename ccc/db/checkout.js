@@ -3,6 +3,8 @@
 // 並在同一個交易內完成：建立訂單主檔與明細、扣庫存、核銷優惠券。
 const { promisify } = require('util')
 const db = require(__dirname + '/db_connect')
+const { removePurchased } = require(__dirname + '/cart')
+const orderStatus = require(__dirname + '/orderStatus')
 
 const SHIP_COST = 100
 
@@ -224,6 +226,11 @@ async function checkout(body) {
       await q('UPDATE `coupon` SET `cp_useCount` = `cp_useCount` + 1 WHERE `cp_id` = ?', [coupon.cp_id])
     }
 
+    // 2026 會員購物車：已購買的商品從會員購物車移除（與建單同一個交易）
+    await removePurchased(q, input.mId, rows.map(r => r.itemId))
+    // 2026 訂單狀態流程：記錄「訂單成立」
+    await orderStatus.logStatus(q, orderId, orderStatus.STATUS.PENDING, 'member', input.mId, '訂單成立')
+
     await promisify(conn.commit.bind(conn))()
     return getOrder(orderId, input.mId)
   } catch (err) {
@@ -234,12 +241,29 @@ async function checkout(body) {
   }
 }
 
+function historyOf(orderId) {
+  return orderStatus.history(orderId)
+}
+function statusInfo(status, hist) {
+  const delivered = hist.filter(h => h.status === orderStatus.STATUS.DELIVERED).pop()
+  const d = orderStatus.describe(status, delivered ? delivered.at : null)
+  return {
+    displayStatus: d.displayStatus,
+    canCancel: d.canCancel,
+    canReturn: d.canReturn,
+    returnDeadline: d.returnDeadline,
+    adminMoves: d.adminMoves,
+    history: hist,
+  }
+}
+
+// mId 為 null 時不檢查訂購人（管理員查詢用）
 async function getOrder(orderId, mId) {
   const details = await db.queryAsync(
     'SELECT `itemId`,`name`,`itemName`,`itemImg`,`itemPrice`,`count`,`outStatus`,`mId` FROM `orderdetail` WHERE `orderId` = ?',
     [orderId]
   )
-  if (details.length === 0 || Number(details[0].mId) !== Number(mId)) return null
+  if (details.length === 0 || (mId !== null && Number(details[0].mId) !== Number(mId))) return null
   const head = await db.queryAsync('SELECT * FROM `orderbuyer` WHERE `orderId` = ? LIMIT 1', [orderId])
   if (head.length === 0) return null
   const o = head[0]
@@ -259,6 +283,8 @@ async function getOrder(orderId, mId) {
     discount,
     payable: Number(o.total) - discount,
     status: details[0].outStatus,
+    // 2026 訂單狀態流程：顯示狀態（已送達超過退貨期限顯示「已完成」）、會員可用動作、歷程
+    ...statusInfo(details[0].outStatus, await historyOf(orderId)),
     items: details.map(d => ({
       itemId: d.itemId,
       name: d.name,

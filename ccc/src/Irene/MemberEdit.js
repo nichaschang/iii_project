@@ -135,7 +135,7 @@ function MemberEdit(props) {
         <div className="row d-flex justify-content-center">
           <MemberSidebar />
           {/* 會員資料編輯內容 */}
-          <div className="memberedit col-9">
+          <div className="memberedit col-12 col-lg-9">
             <h3>基本資料管理</h3>
             <hr />
             <Form encType="multipart/form-data" method="post">
