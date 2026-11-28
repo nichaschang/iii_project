@@ -1,0 +1,137 @@
+@import '../../css/variables.scss';
+
+// 會員中心選單（2026 改寫）
+.irene-nav {
+  margin-bottom: 40px;
+}
+.irene-nav-card {
+  position: sticky;
+  top: 120px;
+  background: $white;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 20px 12px 12px;
+}
+.irene-nav-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 16px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #eee;
+  b {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  a {
+    font-size: 13px;
+    color: #666;
+    text-decoration: underline;
+    &:hover {
+      color: $black;
+    }
+  }
+}
+.irene-nav-avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-bottom: 6px;
+}
+.irene-nav-list,
+.irene-nav-sub {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.irene-nav-list a,
+.irene-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: #333;
+  font-size: 15px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  svg {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+  }
+  &:hover {
+    background: #f4f4f4;
+    color: $black;
+    text-decoration: none;
+  }
+}
+.irene-nav-list a.is-active {
+  background: $black;
+  color: $white;
+  font-weight: bold;
+}
+.irene-nav-group.is-active-group {
+  font-weight: bold;
+}
+.irene-nav-caret {
+  margin-left: auto;
+  transition: transform 0.2s;
+  &.is-open {
+    transform: rotate(180deg);
+  }
+}
+.irene-nav-sub a {
+  padding-left: 40px;
+  font-size: 14px;
+  color: #555;
+}
+
+// 窄螢幕用的分頁標籤，桌機不顯示
+.irene-nav-tabs {
+  display: none;
+}
+
+@media (max-width: 991px) {
+  .irene-nav {
+    display: none;
+  }
+  .irene-nav-tabs {
+    position: relative; // 讓標籤的 offsetLeft 以這一列為基準（捲到目前頁面的標籤時使用）
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 20px;
+    padding-top: 4px;
+    padding-bottom: 8px;
+    scrollbar-width: thin;
+    a {
+      flex: 0 0 auto;
+      padding: 8px 16px;
+      border: 1px solid #ccc;
+      border-radius: 999px;
+      background: $white;
+      color: #333;
+      font-size: 14px;
+      white-space: nowrap;
+      &:hover {
+        border-color: #888;
+        text-decoration: none;
+        color: $black;
+      }
+      &.is-active {
+        background: $black;
+        border-color: $black;
+        color: $white;
+      }
+    }
+  }
+}

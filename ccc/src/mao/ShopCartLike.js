@@ -127,7 +127,7 @@ function ShopCartLike(props) {
 
   return (
     <>
-      <div className="d-flex">
+      <div className="d-flex flex-wrap">
         <MemberSidebar />
         <div className="Mao-Like-box">
           <ul

@@ -199,8 +199,29 @@
   box-shadow: 6px 6px 10px #aaa;
 }
 .Mao-Like-box {
-  margin-top: 50px;
-  width: 900px;
+  // 2026 修正：原本固定 900px，與會員選單並排時會被擠到下一行；改成填滿選單右側剩下的寬度
+  flex: 1;
+  min-width: 0;
+  max-width: 900px;
+  margin-top: 0;
+}
+.Mao-Like-box .Mao-ul-bg-white,
+.Mao-Like-box .Mao-ul-bg-none,
+.Mao-Like-box .Mao-CartNoItem,
+.Mao-Like-box .Mao-Like-img {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.Mao-Like-box .Mao-ul-bg-white,
+.Mao-Like-box .Mao-ul-bg-none {
+  padding-left: 0;
+}
+@media (max-width: 991px) {
+  .Mao-Like-box {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
 }
 .Mao-shopCart-item-text-box {
   margin-top: 25px;

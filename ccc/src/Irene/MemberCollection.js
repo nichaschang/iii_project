@@ -10,7 +10,7 @@ function MemberCollection(props) {
       <div className="row d-flex justify-content-center">
         <MemberSidebar />
         {/* 會員收藏內容 */}
-        <div className="memberedit col-9">
+        <div className="memberedit col-12 col-lg-9">
           <h3>我的收藏</h3>
           <hr />
         </div>

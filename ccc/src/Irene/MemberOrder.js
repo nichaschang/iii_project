@@ -148,7 +148,8 @@ function MemberOrder(props) {
               ))}
             </div>
             <div className="irene-order-fields">
-              <label className="irene-order-field">
+              {/* 日期欄外層不能用 <label>：點日期時 label 會再觸發一次點擊，日曆一打開就被關掉 */}
+              <div className="irene-order-field" role="group" aria-label="訂單時間">
                 <span>訂單時間</span>
                 <div className="irene-order-dates">
                   <DatePicker
@@ -173,7 +174,7 @@ function MemberOrder(props) {
                     className="form-control"
                   />
                 </div>
-              </label>
+              </div>
               <label className="irene-order-field irene-order-search">
                 <span>訂單編號</span>
                 <input
@@ -216,10 +217,10 @@ function MemberOrder(props) {
                     <button type="button" className="is-primary" onClick={() => openDetail(v.orderId)}>
                       查看明細
                     </button>
-                    <button type="button" onClick={notOpen} title="此功能尚未開放">
+                    <button type="button" onClick={notOpen}>
                       退貨
                     </button>
-                    <button type="button" onClick={notOpen} title="此功能尚未開放">
+                    <button type="button" onClick={notOpen}>
                       評價
                     </button>
                   </div>
