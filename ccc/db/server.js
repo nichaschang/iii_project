@@ -13,7 +13,7 @@ app.use(
     resave: false,
     secret: 'whatever123456',
     cookie: {
-      masAge: 1200000,
+      maxAge: 1200000, // 2026 修正：原本拼成 masAge 不會生效（cookie 變成瀏覽器關閉才失效），改為 maxAge，單位毫秒＝20 分鐘
     },
   })
 )
@@ -47,7 +47,7 @@ app.get('/try-db', (req, res) => {
   let sql = 'SELECT * FROM `user_comment` '
   db.queryAsync(sql).then(r => {
     return res.json(r)
-  })
+  }).catch(err => res.status(500).json({ success: false, error: 'database error' })) // 2026 修正：DB 錯誤回 JSON 500，不讓請求卡住
 })
 
 //test items

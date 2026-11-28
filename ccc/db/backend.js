@@ -1,3 +1,9 @@
+// 2026 修正：【B-01/B-04 安全風險說明】
+// 本檔所有 /backend/* 路由原本「完全沒有管理者驗證」：任何人都能讀任意資料表
+// （/db/:table 甚至可讀 member 等含個資的表）、新增／修改／刪除留言回覆、上傳檔案、寫入商品。
+// 原本的後台前端是另一個專案，這裡不重做帳號系統；只提供一個「預設關閉」的簡易 token 檢查：
+//   設定環境變數 BACKEND_ADMIN_TOKEN=<一段長亂碼> 後，請求必須帶 header `x-admin-token: <同值>`，
+//   否則回 401。未設定時維持原本行為（不檢查），僅適合本機開發，切勿直接對外公開。
 const express = require('express')
 const db = require(__dirname + '/db_connect')
 const moment = require('moment-timezone')
@@ -8,6 +14,21 @@ const fs = require('fs')
 const multer = require('multer')
 const upload = multer({ dest: 'tmp_uploads/' })
 const { v4: uuidv4 } = require('uuid')
+const path = require('path') // 2026 修正：取上傳檔的副檔名用
+
+// 2026 修正：共用的資料庫錯誤處理，避免 promise 沒有 .catch 時請求永遠卡住（B-10）
+const dbError = res => err => {
+  console.error('[backend] DB error:', err.message)
+  if (!res.headersSent) res.status(500).json({ success: false, error: 'database error' })
+}
+
+// 2026 修正：選用的管理者 token 檢查（B-01/B-04），未設定 BACKEND_ADMIN_TOKEN 時不啟用
+router.use((req, res, next) => {
+  const token = process.env.BACKEND_ADMIN_TOKEN
+  if (!token) return next()
+  if (req.get('x-admin-token') === token) return next()
+  return res.status(401).json({ success: false, error: 'unauthorized' })
+})
 
 // SELECT *  ,(SELECT COUNT(*) FROM `coupon_item` WHERE `cpi_cp_id`=`cp_id`) AS `cp_getedCount` FROM `coupon` INNER JOIN `coupon_rule` ON `coupon`.`cp_rule` = `coupon_rule`.`cpr_id` WHERE `cp_id` NOT IN (SELECT `cpi_cp_id` FROM `coupon_item` WHERE `cpi_mb_id` = 6)
 
@@ -16,12 +37,13 @@ router.get('/db/:table?', (req, res) => {
   let sql = `SELECT * FROM ${req.params.table} `
   db.queryAsync(sql).then(r => {
     r.forEach(e => {
-      e.date = moment(e.created_at).format(date)
-      e.time = moment(e.created_at).format(time)
+      // 2026 修正：沒有 created_at 欄位（如 items）時 moment(undefined) 會變成「現在時間」，改回 null（B-08）
+      e.date = e.created_at ? moment(e.created_at).format(date) : null
+      e.time = e.created_at ? moment(e.created_at).format(time) : null
     })
 
     return res.json(r)
-  })
+  }).catch(dbError(res)) // 2026 修正：DB 錯誤回 JSON 500（B-10）
 })
 
 // 讀取 GARMIN 商品資料
@@ -29,12 +51,13 @@ router.get('/getGarmin', (req, res) => {
   let sql = `SELECT * FROM \`items\` WHERE name = "GARMIN"`
   db.queryAsync(sql).then(r => {
     r.forEach(e => {
-      e.date = moment(e.created_at).format(date)
-      e.time = moment(e.created_at).format(time)
+      // 2026 修正：沒有 created_at 欄位（如 items）時 moment(undefined) 會變成「現在時間」，改回 null（B-08）
+      e.date = e.created_at ? moment(e.created_at).format(date) : null
+      e.time = e.created_at ? moment(e.created_at).format(time) : null
     })
 
     return res.json(r)
-  })
+  }).catch(dbError(res)) // 2026 修正：DB 錯誤回 JSON 500（B-10）
 })
 
 // 讀取 全台北 7-11 資料
@@ -42,12 +65,13 @@ router.get('/get711', (req, res) => {
   let sql = `SELECT * FROM \`taipei711\``
   db.queryAsync(sql).then(r => {
     r.forEach(e => {
-      e.date = moment(e.created_at).format(date)
-      e.time = moment(e.created_at).format(time)
+      // 2026 修正：沒有 created_at 欄位（如 items）時 moment(undefined) 會變成「現在時間」，改回 null（B-08）
+      e.date = e.created_at ? moment(e.created_at).format(date) : null
+      e.time = e.created_at ? moment(e.created_at).format(time) : null
     })
 
     return res.json(r)
-  })
+  }).catch(dbError(res)) // 2026 修正：DB 錯誤回 JSON 500（B-10）
 })
 
 router.post('/sendreply', (req, res) => {
@@ -56,50 +80,56 @@ router.post('/sendreply', (req, res) => {
     'INSERT INTO `user_comment_reply`( `commentId`, `replyText`) VALUES (?,?)'
   db.queryAsync(sql, [req.body.commentId, req.body.replyText]).then(r => {
     res.json(r)
-  })
+  }).catch(dbError(res)) // 2026 修正：DB 錯誤回 JSON 500（B-10）
 })
 
 router.post('/updatereply', (req, res) => {
   // console.log('45456',req.body.mb_id)
+  // 2026 修正：原本用 commentId 當條件，同一則留言有多筆回覆時會一次改到全部；改用唯一的 replyId（B-05）
+  if (!req.body.replyId) {
+    return res.status(400).json({ success: false, error: 'replyId is required' })
+  }
   const sql =
-    'UPDATE `user_comment_reply` SET `replyText` = ? WHERE `commentId` = ?'
-  db.queryAsync(sql, [req.body.replyText, req.body.commentId]).then(r => {
+    'UPDATE `user_comment_reply` SET `replyText` = ? WHERE `replyId` = ?'
+  db.queryAsync(sql, [req.body.replyText, req.body.replyId]).then(r => {
     res.json(r)
-  })
+  }).catch(dbError(res)) // 2026 修正：DB 錯誤回 JSON 500（B-10）
 })
 
 router.post('/delreply', (req, res) => {
   // console.log('45456',req.body.mb_id)
-  const sql = 'DELETE FROM `user_comment_reply` WHERE `commentId` = ?'
-  db.queryAsync(sql, [req.body.commentId]).then(r => {
+  // 2026 修正：原本用 commentId 當條件會刪掉該留言的所有回覆；改用唯一的 replyId（B-05）
+  if (!req.body.replyId) {
+    return res.status(400).json({ success: false, error: 'replyId is required' })
+  }
+  const sql = 'DELETE FROM `user_comment_reply` WHERE `replyId` = ?'
+  db.queryAsync(sql, [req.body.replyId]).then(r => {
     res.json(r)
-  })
+  }).catch(dbError(res)) // 2026 修正：DB 錯誤回 JSON 500（B-10）
 })
 
+// 2026 修正：上傳檔改用 uuid 檔名（原本用原始檔名，同名會互相覆蓋），
+// 且不論成功、失敗、沒有附檔都一定回 JSON（原本沒附檔時永遠不回應，失敗時引用未定義的 output）（B-09）
 router.post('/upLoadimg', upload.single('file'), (req, res) => {
   const newpath = './public/backend/'
-  if (req.file) {
+  if (!req.file) {
+    return res.status(400).json({ success: false, msg: 'no file uploaded' })
+  }
+  try {
     if (!fs.existsSync(newpath)) {
-      fs.mkdirSync(newpath, err => {
-        if (err) {
-          output.msg = 'failed to make dir'
-          res.json(output)
-          return
-        }
-      })
+      fs.mkdirSync(newpath, { recursive: true })
     }
-    fs.renameSync(
-      req.file.path,
-      newpath + '/' + req.file.originalname,
-      error => {
-        if (error) {
-          output.msg = '無法搬動檔案'
-          res.json(output)
-          return
-        }
-      }
-    )
-    res.send('done')
+    const filename = uuidv4() + path.extname(req.file.originalname).toLowerCase()
+    fs.renameSync(req.file.path, newpath + filename)
+    res.json({
+      success: true,
+      filename,
+      originalname: req.file.originalname,
+      url: '/public/backend/' + filename,
+    })
+  } catch (error) {
+    console.error('[backend] upload error:', error.message)
+    res.status(500).json({ success: false, msg: '無法搬動檔案' })
   }
 })
 
@@ -108,7 +138,14 @@ router.get('/inputData', (req, res) => {
   const inputData =
     'INSERT INTO `items`( `name`, `itemName`, `itemImg`, `itemDescription`,`itemDescription2`,`itemPrice`,`itemQty`,`itemCategoryId`,`data`,`data2`,`data3`,`data4`,`data5`,`data6`,`data7`,`data8`,`data9`,`data10`,`data11`,`data12`,`data13`,`data14`,`data15`,`data16`,`data17`,`data18`,`data19`,`data20`,`data21`,`data22`,`data23`,`data24`,`data25`,`data26`,`data27`,`data28`,`data29`,`data30`,`data31`,`data32`,`data33`,`data34`,`data35`,`data36`,`data37`,`data38`,`data39`,`data40`,`data41`,`data42`,`data43`,`data44`,`data45`,`data46`,`data47`,`data48`,`data49`,`data50`,`data51`,`data52`,`data53`,`data54`,`data55`,`data56`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
 
-  db.queryAsync(inputData, [
+  // 2026 修正：重複呼叫會一直新增同一筆商品，先檢查是否已存在（B-07）
+  const checkSql =
+    'SELECT `itemId` FROM `items` WHERE `name` = ? AND `itemName` = ? LIMIT 1'
+  db.queryAsync(checkSql, ['GARMIN', 'GARMIN Legacy Saga傳奇星戰系列']).then(exist => {
+    if (exist.length) {
+      return res.json({ success: false, msg: 'already exists', itemId: exist[0].itemId })
+    }
+  return db.queryAsync(inputData, [
     'GARMIN',
     'GARMIN Legacy Saga傳奇星戰系列',
     '0.jpg',
@@ -178,20 +215,24 @@ router.get('/inputData', (req, res) => {
     for (let i = 0; i < 5; i++) {
       const inputMultipleData =
         'INSERT INTO `multiple_images` (`multipleImageImg`,`itemId`,`itemName`) VALUES (?,?,?)'
-      db.queryAsync(inputMultipleData, [
+      // 2026 修正：收集 promise，等圖片都寫完才回應，錯誤才接得到
+      final.push(db.queryAsync(inputMultipleData, [
         `${i}.jpg`,
         r.insertId,
         `GARMIN Legacy Saga傳奇星戰系列`,
-      ]).then(end => {
-        final.push(end)
-      })
+      ]))
     }
-    res.json('done')
+    return Promise.all(final).then(() => res.json('done'))
   })
+  }).catch(dbError(res)) // 2026 修正：DB 錯誤回 JSON 500（B-10）
 })
 
 // 隨機寫入訂單資料
 router.get('/fakeorder/stop', (req, res) => {
+  // 2026 修正：任何人呼叫都會塞入大量假訂單，預設停用；只有設定 ENABLE_FAKE_ORDERS=1 才可執行（B-02）
+  if (process.env.ENABLE_FAKE_ORDERS !== '1') {
+    return res.status(403).json({ success: false, error: 'fake order generator is disabled' })
+  }
   // console.log('45456',req.body.mb_id)
   const sqlmbGet =
     'INSERT INTO `orderlist`( `csId`, `total`, `paymentType`, `shippingWay`, `outStatus`,`created_at`) VALUES (?,?,?,?,?,?)'
@@ -928,11 +969,12 @@ router.get('/fakeorder/stop', (req, res) => {
 
     let dayRandom = Math.floor(Math.random() * 28) + 1
     if (dayRandom < 10) dayRandom = `0${dayRandom}`
-    let hourRandom = Math.floor(Math.random() * 23)
+    // 2026 修正：原本 *23 / *59 少一，永遠產生不出 23 點、59 分、59 秒；改成 *24 / *60（B-08）
+    let hourRandom = Math.floor(Math.random() * 24)
     if (hourRandom < 10) hourRandom = `0${hourRandom}`
-    let minusRandom = Math.floor(Math.random() * 59)
+    let minusRandom = Math.floor(Math.random() * 60)
     if (minusRandom < 10) minusRandom = `0${minusRandom}`
-    let secRandom = Math.floor(Math.random() * 59)
+    let secRandom = Math.floor(Math.random() * 60)
     if (secRandom < 10) secRandom = `0${secRandom}`
 
     const time = `2020-${getMRandom}-${dayRandom} ${hourRandom}:${minusRandom}:${secRandom}`
@@ -956,7 +998,7 @@ router.get('/fakeorder/stop', (req, res) => {
       //   db.queryAsync(sqlcpCount, [req.body.cp_id]).then(r => {
       // res.json(r)
       //   })
-    })
+    }).catch(err => console.error('[backend] fakeorder error:', err.message)) // 2026 修正：避免 unhandled rejection（B-10）
   }
   res.end('done')
 })
