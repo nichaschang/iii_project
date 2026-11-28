@@ -135,3 +135,31 @@
     }
   }
 }
+
+// ===== 會員中心內容區高度統一（2026） =====
+// 選單後面緊接的那一欄就是各頁的內容區（.irene-nav-tabs 的下一個元素）。
+// 桌機：所有會員頁內容區固定同一個高度，換頁或篩選時頁尾不會跳動，內容超過時在區塊內捲動；
+// 窄螢幕：不固定高度（手機上區塊內捲動不好操作），只給最小高度，避免空白頁縮成一小塊。
+$member-content-height: 640px;
+
+@media (min-width: 992px) {
+  .irene-nav-card {
+    height: $member-content-height;
+    box-sizing: border-box;
+    overflow-y: auto;
+  }
+  .irene-nav-tabs + .memberedit {
+    margin-bottom: 40px; // 與其他會員頁相同，頁尾位置一致
+  }
+  .irene-nav-tabs + * {
+    height: $member-content-height;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+@media (max-width: 991px) {
+  .irene-nav-tabs + * {
+    min-height: 480px;
+  }
+}
