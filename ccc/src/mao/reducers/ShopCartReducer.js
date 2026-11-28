@@ -120,7 +120,6 @@ export const saveOrderBuyerProReducer = (state = [], action) => {
   // console.log('acttion',action)
   switch (action.type) {
     case 'SAVE_ORDER_PRODUCT':
-      console.log('sdfasdfasdf', action.value)
       return [...state, action.value]
     case 'CLEAR_ORDER_PRODUCT':
       return newData

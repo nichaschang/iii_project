@@ -5,8 +5,9 @@
 // 之後：伺服器為準；每次購物車變動就寫回伺服器，切回這個分頁時重新讀取（其他裝置的變動會帶過來）。
 // cartOwner 記錄瀏覽器裡的購物車目前屬於哪位會員，用來分辨「訪客購物車」與「會員購物車的副本」。
 import { AddCart, CalShopCart } from './actions/ShopCartAction'
+import { API_BASE } from '../api/client'
 
-const API = 'http://localhost:5500/shopCart'
+const API = `${API_BASE}/shopCart`
 const OWNER_KEY = 'cartOwner'
 const SAVE_DELAY = 400
 

@@ -1,4 +1,4 @@
-import { productList } from '../ProductList'
+import { API_BASE } from '../../api/client'
 
 export const addValue = value => ({ type: 'ADD_VALUE', value: value })
 export const minusValue = value => ({ type: 'MINUS_VALUE', value: value })
@@ -10,7 +10,7 @@ export const minusValue = value => ({ type: 'MINUS_VALUE', value: value })
 export const submitCheckout = payload => {
   return async () => {
     try {
-      const res = await fetch('http://localhost:5500/shopCart/checkout', {
+      const res = await fetch(`${API_BASE}/shopCart/checkout`, {
         method: 'POST',
         credentials: 'include',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -28,7 +28,7 @@ export const submitCheckout = payload => {
 export const quoteCart = (items, couponItemId) => {
   return async () => {
     try {
-      const res = await fetch('http://localhost:5500/shopCart/quote', {
+      const res = await fetch(`${API_BASE}/shopCart/quote`, {
         method: 'POST',
         credentials: 'include',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -46,7 +46,7 @@ export const fetchOrder = orderId => {
   return async () => {
     try {
       // 會員由伺服器的登入狀態決定，不再傳 mId
-      const res = await fetch(`http://localhost:5500/shopCart/order/${encodeURIComponent(orderId)}`, {
+      const res = await fetch(`${API_BASE}/shopCart/order/${encodeURIComponent(orderId)}`, {
         credentials: 'include',
       })
       return await res.json()
@@ -224,7 +224,7 @@ export const AddMyFavorite = value => ({ type: 'LIKE_PRODUCT', value: value })
 export const cartCoupon = val => {
 
   return async dispatch => {
-    const request = new Request('http://localhost:5500/getCoupon/memberCouponForCart', {
+    const request = new Request(`${API_BASE}/getCoupon/memberCouponForCart`, {
       method: 'POST',
       credentials: 'include',
         headers: new Headers({

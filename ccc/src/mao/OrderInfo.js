@@ -18,6 +18,7 @@ import MaoAD from './component/MaoAD'
 
 import 'leaflet/dist/leaflet.css'
 import L from 'leaflet'
+import { API_BASE } from '../api/client'
 
 // 2026 修正重點：
 // - 表單值集中在 state，送出時重新驗證全部欄位（原本通過一次後改壞也能送出）
@@ -110,7 +111,7 @@ function OrderInfo(props) {
 
   async function get711() {
     try {
-      const res = await fetch('http://localhost:5500/backend/get711', { credentials: 'include' })
+      const res = await fetch(`${API_BASE}/backend/get711`, { credentials: 'include' })
       setTaipei711(await res.json())
     } catch (e) {
       setTaipei711([])
@@ -130,7 +131,8 @@ function OrderInfo(props) {
     const map = L.map('mapid').setView([25.033778350065916, 121.54337204522369], 16)
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map)
     const greenIcon = new L.Icon({
-      iconUrl: 'https://cdn.rawgit.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+      // 2026：rawgit 已停止服務，改用 jsDelivr
+      iconUrl: 'https://cdn.jsdelivr.net/gh/pointhi/leaflet-color-markers@master/img/marker-icon-2x-green.png',
       shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
       iconSize: [25, 41],
       iconAnchor: [12, 41],
