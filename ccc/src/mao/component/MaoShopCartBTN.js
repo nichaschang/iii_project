@@ -3,7 +3,6 @@ import { connect } from 'react-redux'
 import { bindActionCreators } from 'redux'
 import {
     AddCart,
-    getShopCart,
     AddCartItem,
     DelCartItem,
     CalShopCart,
@@ -60,7 +59,6 @@ const mapDispatchToProps = dispatch => {
   return bindActionCreators(
     {
       AddCart,
-      getShopCart,
       AddCartItem,
       DelCartItem,
       CalShopCart,

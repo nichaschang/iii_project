@@ -56,6 +56,8 @@ router.post('/login', (req, res) => {
       }
       output.success = true
       output.member = withoutPwd(r)[0]
+      // 2026 修正：登入成功時記在 session，之後結帳、查訂單由伺服器判斷是哪位會員
+      req.session.memberId = r[0].ID
       return res.json(output)
     })
     .catch(error => {
@@ -107,6 +109,8 @@ router.post('/insert', (req, res) => {
         .then(r => {
           output.result = r
           output.success = true
+          // 2026 修正：註冊後直接是登入狀態，同樣記在 session
+          req.session.memberId = r.insertId
           return res.json(output)
         })
     })
@@ -242,6 +246,14 @@ router.get('/', (req, res) => {
   db.queryAsync(sql).then(r => {
     // 2026 修正：不回傳 Pwd
     return res.json(withoutPwd(r))
+  })
+})
+
+// 2026 修正：登出時清除 session
+router.post('/logout', (req, res) => {
+  req.session.destroy(() => {
+    res.clearCookie('connect.sid')
+    res.json({ success: true })
   })
 })
 

@@ -4,7 +4,6 @@ import { connect } from 'react-redux'
 import { bindActionCreators } from 'redux'
 import {
     AddCart,
-    getShopCart,
     AddCartItem,
     DelCartItem,
     CalShopCart,
@@ -142,7 +141,6 @@ const mapStateToProps = store => {
     return bindActionCreators(
       {
         AddCart,
-        getShopCart,
         AddCartItem,
         DelCartItem,
         CalShopCart,

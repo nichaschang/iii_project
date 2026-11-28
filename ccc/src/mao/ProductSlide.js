@@ -6,7 +6,6 @@ import { bindActionCreators } from 'redux'
 import './css/mao.scss'
 import '../chin/chin-css/items.scss'
 import {
-  getShopCart,
   AddCart,
   CalShopCart,
   Handle_AddMyFavorite,
@@ -81,7 +80,6 @@ function ProductSlide(props) {
     checkBox.push(v.itemId)
   })
   useEffect(() => {
-    props.getShopCart()
     props.commidtyRANDItemId()
   }, [])
 
@@ -133,7 +131,6 @@ const mapStateToProps = store => {
 const mapDispatchToProps = dispatch => {
   return bindActionCreators(
     {
-      getShopCart,
       AddCart,
       CalShopCart,
       Handle_AddMyFavorite,

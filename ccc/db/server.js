@@ -11,9 +11,14 @@ app.use(
   session({
     saveUninitialized: false,
     resave: false,
-    secret: 'whatever123456',
+    // 2026 修正：登入後由 session 記住會員（結帳、查訂單改用這裡的會員，不再相信前端傳來的編號）
+    // secret 改由環境變數設定；有使用就延長期限（rolling），7 天沒使用才需要重新登入
+    secret: process.env.SESSION_SECRET || 'whatever123456',
+    rolling: true,
     cookie: {
-      maxAge: 1200000, // 2026 修正：原本拼成 masAge 不會生效（cookie 變成瀏覽器關閉才失效），改為 maxAge，單位毫秒＝20 分鐘
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+      httpOnly: true,
+      sameSite: 'lax',
     },
   })
 )

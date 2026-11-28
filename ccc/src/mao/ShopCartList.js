@@ -6,7 +6,6 @@ import { withRouter } from 'react-router-dom'
 import { connect } from 'react-redux'
 import { bindActionCreators } from 'redux'
 import {
-  getShopCart,
   AddCart,
   AddCartItem,
   SetCartItemCount,
@@ -170,7 +169,6 @@ const mapStateToProps = store => {
 const mapDispatchToProps = dispatch => {
   return bindActionCreators(
     {
-      getShopCart,
       AddCart,
       AddCartItem,
       SetCartItemCount,

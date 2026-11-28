@@ -5,7 +5,6 @@ import { withRouter, Link } from 'react-router-dom'
 import { connect } from 'react-redux'
 import { bindActionCreators } from 'redux'
 import {
-  getShopCart,
   AddCart,
   AddCartItem,
   DelCartItem,
@@ -43,17 +42,18 @@ function MaoCartShopTotal(props) {
   let CheckrouteName = props.match.path
   //選擇折價券
   function showCoupon() {
+    // 2026 修正：改用 class 開關；關閉時完全隱藏且不攔截點擊
+    // （原本只把透明度設 0，金額框改為固定在畫面後，看不見的視窗會擋住結帳表單中間的欄位）
     if (openCoupon) {
-      $('.Mao-couponBox').css({ opacity: 1, zIndex: 1 })
+      $('.Mao-couponBox').addClass('is-open')
       setOpenCoupon(false)
     } else {
-      $('.Mao-couponBox').css({ opacity: 0,zIndex:-5 })
+      $('.Mao-couponBox').removeClass('is-open')
       setOpenCoupon(true)
     }
   }
   useEffect(() => {
     CalTotal()
-    props.getShopCart()
     // 2026 修正：移除捲動時出現在畫面頂端的固定金額列（會疊在導覽列上，且與右側金額框重複）；右側金額框改為捲動時固定在畫面上
     $('.Mao-total-box')
       .on('mouseenter', () => {
@@ -549,7 +549,6 @@ const mapStateToProps = store => {
 const mapDispatchToProps = dispatch => {
   return bindActionCreators(
     {
-      getShopCart,
       AddCart,
       AddCartItem,
       DelCartItem,

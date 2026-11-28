@@ -27,6 +27,7 @@ export const userRegisterAsync = (userData, callback) => {
   return async dispatch => {
     const request = new Request('http://localhost:5500/member/insert', {
       method: 'POST',
+      credentials: 'include', // 2026 修正：讓伺服器設定登入 session cookie
       body: JSON.stringify(userData),
       headers: new Headers({
         Accept: 'application/json',
@@ -74,6 +75,7 @@ export const userLoginAsync = (userData, callback) => {
     // 查無帳號、密碼錯誤、帳號停用、連線失敗都用 Swal 顯示明確訊息（原本查無帳號時毫無反應）
     const request = new Request('http://localhost:5500/member/login', {
       method: 'POST',
+      credentials: 'include', // 2026 修正：讓伺服器設定登入 session cookie
       body: JSON.stringify({
         username: userData.username,
         password: userData.password,

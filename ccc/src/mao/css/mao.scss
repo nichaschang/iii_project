@@ -60,3 +60,9 @@
   line-height: 23px;
   text-align: center;
 }
+// 2026 修正：7-11 門市地圖（Leaflet 內部圖層 z-index 400 起跳）往下捲時會蓋住固定在頂端的導覽列；
+// 讓地圖自成一個圖層，內部的 z-index 不會跟頁面其他元素比較
+#mapid {
+  position: relative;
+  z-index: 0;
+}

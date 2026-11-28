@@ -528,3 +528,15 @@
   background: #e8f8f6;
   border-radius: 4px;
 }
+
+// 2026 修正：折價券視窗關閉時不可見也不攔截點擊；開啟時顯示在最上層
+.Mao-couponBox {
+  visibility: hidden;
+  pointer-events: none;
+}
+.Mao-couponBox.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 1000;
+}

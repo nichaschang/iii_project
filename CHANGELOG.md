@@ -16,7 +16,12 @@
 
 ## [未發布]
 
+### ⚠ 不相容
+- 結帳（`POST /shopCart/checkout`）與查詢訂單（`GET /shopCart/order/:orderId`）改用伺服器 session 判斷會員，不再接受前端傳來的 `mId`；沒有登入 session 時回 401。在這次更新前登入的會員，結帳時會被要求重新登入一次（購物車內容保留）。
+- 移除舊結帳流程的 API：`GET /shopCart/shopCart`、`GET /shopCart/orderbuyerInfo`、`POST /shopCart/orderBuyerInfo`、`POST /shopCart/orderproductInfo`、`POST /shopCart/orderBuyerInfoReturn`。
+
 ### 新增
+- 登入、註冊成功時由伺服器記住會員（express-session）；新增 `POST /member/logout`，登出時一併清除。session 7 天沒有使用才過期，secret 可用環境變數 `SESSION_SECRET` 設定。
 - 購物車頁也能選折價券（原本只有結帳頁）；選好的折價券會記住，在購物車頁與結帳頁之間切換或重新整理都不會不見，結帳完成或登出時清除。
 - 金額框顯示目前選用的折價券；限定品牌的券會註明「限 ○○ 商品」，未達條件時提示「目前未達使用條件」。
 
@@ -24,7 +29,14 @@
 - 結帳頁只保留右側金額框的「確認結帳」一顆按鈕（原本表單下方另有一顆功能相同的「結帳」）；表單下方改為「上一步：回購物車」。
 - 右側金額框捲動時固定在畫面上，高度依內容調整（原本固定 1120px）。
 
+### 移除
+- 前端舊結帳流程的 action（`getShopCart`、`fromServerorderBuyerInfo`、`returnTheOrder`、`forServerorderProductInfo`、`getOrderFromServer` 等）與沒有使用的檔案：`OrderInfo copy.js`、`backupOrderInfo.js`、`OrderSend.js`、`MaoCartShopTotal copy.js`、`DataCard.js`、`MaoCard.js`。
+
 ### 修正
+- 舊 API 不需登入就能寫入訂單、把任何訂單改成「申請退貨中」、用訂單編號查到買家個資（已移除）。
+- 結帳可冒用別人的會員編號與優惠券（改由 session 判斷）。
+- 關閉的折價券視窗雖然看不見，仍會擋住結帳表單中間欄位的點擊。
+- 7-11 門市地圖往下捲時會蓋住導覽列。
 - 捲動時畫面頂端出現的重複金額列會疊在導覽列上，已移除。
 - 運費、小計、折扣、總金額加上千分位與 `$`（原本顯示 23400，商品卻是 $23,400）。
 - 修改商品數量後，已選折價券的折扣會重新計算（原本維持舊的折扣）。

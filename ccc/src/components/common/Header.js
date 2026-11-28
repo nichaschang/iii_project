@@ -49,8 +49,11 @@ function Header(props) {
       localStorage.removeItem('cartItem')
       localStorage.removeItem('selectedCouponId') // 2026 修正：登出時一併清掉選好的折價券
       localStorage.removeItem('hisitem')
-      // 2026 Docker 正式版：改用相對路徑
-      window.location.replace('/memberlogin')
+      // 2026 修正：一併清除伺服器端的登入 session，完成後才跳轉
+      const goLogin = () => window.location.replace('/memberlogin') // 2026 Docker 正式版：改用相對路徑
+      fetch('http://localhost:5500/member/logout', { method: 'POST', credentials: 'include' })
+        .catch(() => {})
+        .then(goLogin)
     })
 
     const handleNavBar = () => {

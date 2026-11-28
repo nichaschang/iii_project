@@ -3,43 +3,7 @@ import { productList } from '../ProductList'
 export const addValue = value => ({ type: 'ADD_VALUE', value: value })
 export const minusValue = value => ({ type: 'MINUS_VALUE', value: value })
 
-// Mao購物車
-//跟server要資料
-//呼叫購物車
-export const sendCart = value => {
-  return { type: 'SHOW_CART', value: value }
-}
-
-//獲取資料庫購物車 暫時沒有連資料庫
-export const getShopCart = item => {
-  return async dispatch => {
-    const request = new Request(`http://localhost:5500/shopCart/shopCart`, {
-      method: 'GET',
-      credentials: 'include',
-    })
-    const res = await fetch(request)
-    const data = await res.json()
-    let newData = []
-    let hadleData = data.map((v, i) => {
-      // let truePrice=v.itemPrice.split('$').join('')
-      newData.push({
-        itemId: v.itemId,
-        name: v.name,
-        itemName: v.itemName,
-        itemImg: v.itemImg,
-        itemPrice: v.itemPrice,
-        itemCategoryId: v.itemCategoryId,
-        count: v.count,
-      })
-    })
-    dispatch(sendCart(newData))
-    if (item) {
-      dispatch(AddCart(newData))
-      dispatch(CalShopCart(newData))
-      dispatch(ControlDataOne(false))
-    }
-  }
-}
+// 2026 修正：移除 getShopCart（讀取沒在用的 shopcart 表）；購物車內容存在瀏覽器（cartItem）
 
 // 結帳（2026 修正）：送出購物車與表單，由後端計算金額並在交易內建單
 // 回傳 { success, order, message }
@@ -74,120 +38,12 @@ export const fetchOrder = (orderId, mId) => {
   }
 }
 
-//訂單購買人資料產生
-export const fromServerorderBuyerInfo = val => {
-  return async dispatch => {
-    const request = new Request(
-      'http://localhost:5500/shopCart/orderBuyerInfo',
-      {
-        method: 'POST',
-        credentials: 'include',
-        headers: new Headers({
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        }),
-        body: JSON.stringify(val),
-      }
-    )
-
-    await dispatch(saveOrderBuyerInfo(val))
-    const res = await fetch(request)
-    const data = await res.json()
-    await dispatch(saveOrderBuyerInfo(val))
-  }
-}
-
-//退貨
-export const returnTheOrder = val => {
-  return async dispatch => {
-    const request = new Request(
-      'http://localhost:5500/shopCart/orderBuyerInfoReturn',
-      {
-        method: 'POST',
-        credentials: 'include',
-        headers: new Headers({
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        }),
-        body: JSON.stringify({orderId:val}),
-      }
-    )
-    const res = await fetch(request)
-    const data = await res.json()
-  }
-}
-
-
-//訂單產品資料
-export const forServerorderProductInfo = val => {
-  return async dispatch => {
-    const request = new Request(
-      'http://localhost:5500/shopCart/orderproductInfo',
-      {
-        method: 'POST',
-        credentials: 'include',
-        headers: new Headers({
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-        }),
-        body: JSON.stringify(val),
-      }
-    )
-    await console.log(val)
-    await dispatch(saveOrderBuyerproduct(val))
-    const res = await fetch(request)
-    const data = await res.json()
-  }
-}
-
-//呼叫訂單資料
-export const getOrderFromServer = value => {
-  return async dispatch => {
-    const request = new Request(
-      `http://localhost:5500/shopCart/orderbuyerInfo`,
-      {
-        method: 'GET',
-        credentials: 'include',
-      }
-    )
-    const res = await fetch(request)
-    const data = await res.json()
-    let newData = []
-    let hadleData = data.map((v, i) => {
-      let newTotal= v.total-v.discount
-      newData.push({
-        orderId: v.orderId,
-        buyerName: v.buyerName,
-        shipping: v.shipping,
-        buyerAdress: v.buyerAdress,
-        total:newTotal,
-        ship: v.shipCost,
-        discount: v.discount,
-      })
-    })
-    dispatch(getBuyerInfo(newData))
-  }
-}
+// 2026 修正：移除舊結帳流程的 action（fromServerorderBuyerInfo、returnTheOrder、forServerorderProductInfo、getOrderFromServer），對應的後端 API 已刪除
 //儲存會員訂單資訊
 export const saveOrderBuyerInfo = value => ({
   type: 'SAVE_ORDER',
   value: value,
 })
-
-//儲存會員購買產品
-export const saveOrderBuyerproduct = value => ({
-  type: 'SAVE_ORDER_PRODUCT',
-  value: value,
-})
-
-//清除儲存會員購買產品
-export const clearOrderBuyerproduct = value => ({
-  type: 'CLEAR_ORDER_PRODUCT',
-  value: value,
-})
-
-//呼叫訂單資料
-export const getBuyerInfo = value => ({ type: 'SHOW_ORDER', value: value })
 
 //控制資料庫的呼叫 暫時使用
 export const ControlDataOne = value => ({ type: 'CTRL_DATA', value: value })

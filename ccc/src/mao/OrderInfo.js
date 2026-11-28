@@ -202,6 +202,14 @@ function OrderInfo(props) {
     })
     setSubmitting(false)
 
+    // 2026 修正：伺服器端登入已過期（或在這次更新前登入）時，請會員重新登入；購物車內容保留
+    if (result && result.code === 'UNAUTHENTICATED') {
+      await Swal.fire({ icon: 'info', title: '請重新登入', text: '登入已過期，重新登入後購物車內容會保留' })
+      localStorage.removeItem('userdata')
+      localStorage.removeItem('userId')
+      history.push('/memberlogin')
+      return
+    }
     if (!result || !result.success) {
       Swal.fire({ icon: 'error', title: '結帳失敗', text: (result && result.message) || '請稍後再試' })
       return
