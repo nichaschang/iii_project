@@ -195,19 +195,19 @@ function MemberOrder(props) {
   const countOf = st => inScope.filter(v => statusOf(v) === st).length
   const hasFilter = period !== 'all' || statusTab || keyword
 
-  // 卡片固定三個操作位置：[狀態操作][查看明細][更多]
-  // 狀態操作一次只會有一個（處理中→取消訂單、已送達 7 天內→申請退貨），沒有時留空位，其他按鈕不會移動；
-  // 較少用的操作放在「更多」選單，之後再增加操作也不會讓卡片變寬
-  const primaryAction = v =>
-    v.canCancel
-      ? { label: '取消訂單', run: () => handleCancel(v.orderId) }
-      : v.canReturn
-      ? { label: '申請退貨', run: () => handleReturn(v.orderId, v.returnDeadline) }
-      : null
-  const moreActions = v => [
-    { label: '複製訂單編號', run: () => copyOrderId(v.orderId) },
-    { label: '評價商品（尚未開放）', run: () => { setMenuFor(null); notOpen() } },
-  ]
+  // 卡片固定兩個操作位置：[查看明細][⋯ 更多]，每張訂單都一樣
+  // 取消訂單、申請退貨是最不希望使用者使用的操作：不放在卡片上，放在「更多」選單最下方（以分隔線隔開、紅字）
+  const moreActions = v => {
+    const list = [
+      { label: '複製訂單編號', run: () => copyOrderId(v.orderId) },
+      { label: '評價商品（尚未開放）', run: () => { setMenuFor(null); notOpen() } },
+    ]
+    if (v.canReturn)
+      list.push({ label: '申請退貨', danger: true, run: () => { setMenuFor(null); handleReturn(v.orderId, v.returnDeadline) } })
+    if (v.canCancel)
+      list.push({ label: '取消訂單', danger: true, run: () => { setMenuFor(null); handleCancel(v.orderId) } })
+    return list
+  }
 
   // 2026 改寫：原本是 7 欄表格（手機上欄位超出畫面），改成一張訂單一張卡片；篩選條件集中在一列
   return (
@@ -325,14 +325,6 @@ function MemberOrder(props) {
                     <b>{money(v.payable)}</b>
                   </div>
                   <div className="irene-order-card-actions">
-                    {/* 狀態操作：沒有時保留空位，讓「查看明細」「更多」固定在同一個位置 */}
-                    {primaryAction(v) ? (
-                      <button type="button" className="irene-order-slot" onClick={primaryAction(v).run}>
-                        {primaryAction(v).label}
-                      </button>
-                    ) : (
-                      <span className="irene-order-slot is-blank" aria-hidden="true" />
-                    )}
                     <button type="button" className="is-primary" onClick={() => openDetail(v.orderId)}>
                       查看明細
                     </button>
@@ -349,9 +341,13 @@ function MemberOrder(props) {
                       </button>
                       {menuFor === v.orderId ? (
                         <ul className="irene-order-menu" role="menu">
-                          {moreActions(v).map(a => (
-                            <li key={a.label} role="none">
-                              <button type="button" role="menuitem" onClick={a.run}>
+                          {moreActions(v).map((a, i, all) => (
+                            <li
+                              key={a.label}
+                              role="none"
+                              className={a.danger && !(all[i - 1] && all[i - 1].danger) ? 'is-divided' : ''}
+                            >
+                              <button type="button" role="menuitem" className={a.danger ? 'is-danger' : ''} onClick={a.run}>
                                 {a.label}
                               </button>
                             </li>
@@ -452,20 +448,23 @@ function MemberOrder(props) {
           )}
         </Modal.Body>
         <Modal.Footer>
-          {detail && detail.canCancel ? (
-            <Button variant="outline-secondary" onClick={() => handleCancel(detail.orderId)}>
-              取消訂單
-            </Button>
-          ) : (
-            ''
-          )}
-          {detail && detail.canReturn ? (
-            <Button variant="outline-secondary" onClick={() => handleReturn(detail.orderId, detail.returnDeadline)}>
-              申請退貨
-            </Button>
-          ) : (
-            ''
-          )}
+          {/* 取消／退貨放在左下角的低調文字連結，和「關閉」分開 */}
+          <div className="irene-order-modal-danger">
+            {detail && detail.canReturn ? (
+              <button type="button" onClick={() => handleReturn(detail.orderId, detail.returnDeadline)}>
+                申請退貨
+              </button>
+            ) : (
+              ''
+            )}
+            {detail && detail.canCancel ? (
+              <button type="button" onClick={() => handleCancel(detail.orderId)}>
+                取消訂單
+              </button>
+            ) : (
+              ''
+            )}
+          </div>
           <Button variant="dark" onClick={closeDetail}>
             關閉
           </Button>

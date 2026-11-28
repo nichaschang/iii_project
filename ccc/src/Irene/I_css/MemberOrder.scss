@@ -501,3 +501,45 @@
     width: 40px;
   }
 }
+
+// ===== 2026：取消訂單、申請退貨移進「更多」選單 =====
+// 卡片只剩兩個固定位置：[查看明細][⋯]
+.irene-order-card-actions {
+  grid-template-columns: 96px 36px;
+}
+.irene-order-menu {
+  li.is-divided {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid #eee;
+  }
+  button.is-danger {
+    color: #b42318 !important;
+    &:hover {
+      background: #fdf1f0 !important;
+    }
+  }
+}
+// 明細視窗：取消／退貨是左下角的紅色文字連結
+.irene-order-modal-danger {
+  margin-right: auto;
+  display: flex;
+  gap: 16px;
+  button {
+    padding: 0;
+    border: none;
+    background: none;
+    color: #b42318;
+    font-size: 14px;
+    text-decoration: underline;
+    cursor: pointer;
+    &:hover {
+      color: #8c1a12;
+    }
+  }
+}
+@media (max-width: 640px) {
+  .irene-order-card-actions {
+    grid-template-columns: 1fr 40px;
+  }
+}
