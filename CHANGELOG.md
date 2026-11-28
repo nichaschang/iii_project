@@ -17,10 +17,12 @@
 ## [未發布]
 
 ### ⚠ 不相容
+- 已存在的資料庫要手動執行一次 `docker/db-init/03-member-cart.sql`（全新建立的資料庫會自動執行）。
 - 結帳（`POST /shopCart/checkout`）與查詢訂單（`GET /shopCart/order/:orderId`）改用伺服器 session 判斷會員，不再接受前端傳來的 `mId`；沒有登入 session 時回 401。在這次更新前登入的會員，結帳時會被要求重新登入一次（購物車內容保留）。
 - 移除舊結帳流程的 API：`GET /shopCart/shopCart`、`GET /shopCart/orderbuyerInfo`、`POST /shopCart/orderBuyerInfo`、`POST /shopCart/orderproductInfo`、`POST /shopCart/orderBuyerInfoReturn`。
 
 ### 新增
+- 會員購物車：登入後購物車存在伺服器（新資料表 `cart_items`，由 `docker/db-init/03-member-cart.sql` 建立），換電腦或換瀏覽器都看得到；登入時把未登入時加入的商品合併進來（同一商品取較大數量）；切回分頁時讀取其他裝置的變動；結帳成功後已購買的商品自動從購物車移除。新增 `GET /shopCart/cart`、`PUT /shopCart/cart`、`POST /shopCart/cart/merge`（需登入）。
 - `POST /shopCart/quote` 金額試算：回傳小計、運費、折扣、總金額，每張優惠券能折多少或不能用的原因，以及超過庫存的商品；與結帳共用同一套價格與優惠券規則，不寫入任何資料。
 - 折價券清單顯示每張券「可折 $X」或不能使用的原因（例如「這張優惠券需要適用商品滿 2 件」）；購物車數量超過庫存時，金額框直接提示。
 - 登入、註冊成功時由伺服器記住會員（express-session）；新增 `POST /member/logout`，登出時一併清除。session 7 天沒有使用才過期，secret 可用環境變數 `SESSION_SECRET` 設定。

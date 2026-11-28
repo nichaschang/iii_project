@@ -1,5 +1,6 @@
 const express = require('express')
 const { checkout, getOrder, quote, CheckoutError } = require(__dirname + '/checkout')
+const { getCart, replaceCart, mergeCart, CartError } = require(__dirname + '/cart')
 const router = express.Router()
 
 // 結帳（2026 修正）：由後端計算金額，並在同一個交易內建單、扣庫存、核銷優惠券
@@ -32,6 +33,25 @@ router.post('/quote', async (req, res) => {
     res.status(500).json({ success: false, message: '試算失敗，請稍後再試' })
   }
 })
+
+// 會員購物車（2026）：需要登入；回傳 { success, items }，items 與前端購物車同格式（商品欄位＋count）
+async function cartRoute(req, res, fn) {
+  const memberId = req.session && req.session.memberId
+  if (!memberId) return res.status(401).json(UNAUTHENTICATED)
+  try {
+    res.json({ success: true, items: await fn(memberId) })
+  } catch (err) {
+    if (err instanceof CartError) return res.status(400).json({ success: false, message: err.message })
+    console.error('cart failed', err)
+    res.status(500).json({ success: false, message: '購物車同步失敗，請稍後再試' })
+  }
+}
+// 讀取會員購物車
+router.get('/cart', (req, res) => cartRoute(req, res, mId => getCart(mId)))
+// 以前端購物車取代伺服器購物車（登入中每次變動）
+router.put('/cart', (req, res) => cartRoute(req, res, mId => replaceCart(mId, req.body.items)))
+// 登入時合併瀏覽器裡的購物車（同一商品取較大數量）
+router.post('/cart/merge', (req, res) => cartRoute(req, res, mId => mergeCart(mId, req.body.items)))
 
 // 查詢訂單（2026 修正）：明細頁重新整理也能顯示；只回傳該會員的訂單
 router.get('/order/:orderId', async (req, res) => {

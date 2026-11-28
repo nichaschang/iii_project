@@ -12,6 +12,7 @@ import { createStore, applyMiddleware, compose } from 'redux'
 import thunk from 'redux-thunk'
 
 import { rootReducer } from './reducers/index'
+import { startCartSync } from './mao/cartSync'
 
 // react-hot-loader
 // import { AppContainer } from 'react-hot-loader'
@@ -24,6 +25,9 @@ const store = createStore(
   rootReducer,
   /* preloadedState, */ composeEnhancers(applyMiddleware(thunk))
 )
+
+// 2026 會員購物車：登入後購物車與伺服器同步（換電腦、換瀏覽器都看得到）
+startCartSync(store)
 
 const render = () => {
   ReactDOM.render(

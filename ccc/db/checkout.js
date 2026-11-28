@@ -3,6 +3,7 @@
 // 並在同一個交易內完成：建立訂單主檔與明細、扣庫存、核銷優惠券。
 const { promisify } = require('util')
 const db = require(__dirname + '/db_connect')
+const { removePurchased } = require(__dirname + '/cart')
 
 const SHIP_COST = 100
 
@@ -223,6 +224,9 @@ async function checkout(body) {
       )
       await q('UPDATE `coupon` SET `cp_useCount` = `cp_useCount` + 1 WHERE `cp_id` = ?', [coupon.cp_id])
     }
+
+    // 2026 會員購物車：已購買的商品從會員購物車移除（與建單同一個交易）
+    await removePurchased(q, input.mId, rows.map(r => r.itemId))
 
     await promisify(conn.commit.bind(conn))()
     return getOrder(orderId, input.mId)
