@@ -226,10 +226,11 @@ docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' < docker
 
 ## 版本管理
 
-目前版本：**v2.1.0**。每個版本改了什麼寫在 [CHANGELOG.md](CHANGELOG.md)，git 上也有同名 tag。
+目前版本：**v3.0.0**。每個版本改了什麼寫在 [CHANGELOG.md](CHANGELOG.md)，git 上也有同名 tag。
 
 | 版本 | 內容 |
 |---|---|
+| v3.0.0 | 會員購物車、訂單狀態流程與訂單管理頁、購物流程與會員中心介面改版（已建立的資料庫需執行 `03`、`04` 兩支 SQL） |
 | v2.1.0 | Docker 正式版（nginx，http://localhost:8080） |
 | v2.0.0 | 商品分類 API 重構（`/api/products`），舊分類路由移除 |
 | v1.4.0 | 商品頁與分類頁介面調整、發表評論 |
@@ -260,8 +261,8 @@ git log --oneline v1.4.0..v2.0.0
 發布新版本時：
 
 1. 在 `CHANGELOG.md` 最上方新增一段，列出新增／變更／修正／移除與不相容的地方。
-2. 修改 `ccc/package.json` 的 `version`（例如 `npm version 2.1.0 --no-git-tag-version`，會一併更新 package-lock）。
-3. commit 後打 tag：`git tag -a v2.1.0 -m "v2.1.0 版本說明"`。
+2. 修改 `ccc/package.json` 的 `version`（例如 `npm version 3.0.0 --no-git-tag-version`，會一併更新 package-lock）。
+3. commit 後打 tag：`git tag -a v3.0.0 -m "v3.0.0 版本說明"`。
 4. 推上 GitHub 時連 tag 一起推：`git push origin <分支> --tags`。
 
 ## 已知限制

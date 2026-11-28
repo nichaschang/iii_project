@@ -16,6 +16,12 @@
 
 ## [未發布]
 
+（目前沒有）
+
+---
+
+## [3.0.0] - 2026-11-28　會員購物車、訂單狀態流程與介面改版
+
 ### ⚠ 不相容
 - 已存在的資料庫要手動執行一次 `docker/db-init/04-order-status.sql`（建立訂單狀態紀錄表；可重複執行）。
 - 已存在的資料庫要手動執行一次 `docker/db-init/03-member-cart.sql`（全新建立的資料庫會自動執行）。
@@ -205,6 +211,7 @@
 
 - 資策會團體專題 tripleC 3C 電商平台：會員、商品與比較、購物車結帳、優惠券、故事社群、後台 API。
 
+[3.0.0]: https://github.com/nichaschang/iii_project/compare/v2.1.0...v3.0.0
 [2.1.0]: https://github.com/nichaschang/iii_project/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/nichaschang/iii_project/compare/v1.4.0...v2.0.0
 [1.4.0]: https://github.com/nichaschang/iii_project/compare/v1.3.0...v1.4.0
