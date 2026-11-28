@@ -307,3 +307,197 @@
   font-weight: bold;
   color: #555;
 }
+
+// ===== 2026 改版：篩選區 =====
+.irene-order-filter {
+  padding: 14px 16px 10px;
+}
+.irene-order-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.irene-order-filter .irene-order-search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: block;
+  svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #888;
+    pointer-events: none;
+  }
+  .form-control {
+    height: 40px;
+    padding-left: 36px;
+    border-radius: 6px;
+    font-size: 16px;
+  }
+}
+.irene-order-period {
+  flex: 0 0 140px;
+  height: 40px;
+  border-radius: 6px;
+  font-size: 15px;
+}
+.irene-order-filter .irene-order-reset {
+  flex: 0 0 auto;
+  height: 40px;
+}
+.irene-order-filter .irene-order-dates {
+  margin-top: 10px;
+  .react-datepicker-wrapper {
+    width: 150px;
+  }
+  .form-control {
+    height: 40px;
+    border-radius: 6px;
+    font-size: 16px;
+  }
+}
+.irene-order-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-top: 12px;
+  padding-bottom: 4px;
+  button {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border: 1px solid #ccc;
+    border-radius: 999px;
+    background: #fff;
+    color: #333;
+    font-size: 14px;
+    cursor: pointer;
+    span {
+      min-width: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #eee;
+      font-size: 12px;
+      text-align: center;
+    }
+    &.is-empty {
+      color: #aaa;
+    }
+    &.is-active {
+      background: #050505;
+      border-color: #050505;
+      color: #fff;
+      span {
+        background: rgba(255, 255, 255, 0.25);
+      }
+    }
+  }
+}
+.irene-order-result {
+  margin: -8px 0 12px;
+  color: #666;
+  font-size: 13px;
+}
+
+// ===== 2026 改版：訂單卡片固定按鈕位置 =====
+// 欄位：訂單資訊（彈性）｜金額（固定寬）｜操作（三個固定位置）
+.irene-order-card {
+  grid-template-columns: minmax(0, 1fr) 120px auto;
+}
+.irene-order-card-sum {
+  width: 120px;
+}
+.irene-order-card-actions {
+  display: grid;
+  grid-template-columns: 96px 96px 36px;
+  gap: 8px;
+  .irene-order-slot,
+  > button {
+    width: 100%;
+    padding: 0 8px;
+  }
+  .irene-order-slot.is-blank {
+    display: block;
+    height: 36px;
+  }
+}
+.irene-order-more {
+  position: relative;
+}
+.irene-order-card-actions .irene-order-more-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 18px;
+}
+.irene-order-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  min-width: 180px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  button {
+    display: block;
+    width: 100%;
+    height: auto !important;
+    padding: 8px 10px !important;
+    border: none !important;
+    border-radius: 6px !important;
+    background: none !important;
+    color: #333 !important;
+    font-size: 14px;
+    text-align: left;
+    white-space: nowrap;
+    &:hover {
+      background: #f4f4f4 !important;
+    }
+  }
+}
+
+@media (max-width: 991px) {
+  .irene-order-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .irene-order-card-actions {
+    justify-content: end;
+  }
+}
+@media (max-width: 640px) {
+  .irene-order-toolbar {
+    flex-wrap: wrap;
+  }
+  .irene-order-filter .irene-order-search {
+    flex: 1 0 100%;
+  }
+  .irene-order-period {
+    flex: 1;
+  }
+  .irene-order-card-sum {
+    width: auto;
+  }
+  // 手機：三個位置一樣固定，查看明細最寬
+  .irene-order-card-actions {
+    grid-template-columns: 1fr 1fr 40px;
+    .irene-order-slot,
+    > button {
+      flex: none;
+    }
+  }
+  .irene-order-card-actions .irene-order-more-btn {
+    width: 40px;
+  }
+}

@@ -10,6 +10,7 @@ import '../mao/css/Orderbill.scss'
 import DatePicker from 'react-datepicker'
 import 'react-datepicker/dist/react-datepicker.css'
 import Swal from 'sweetalert2'
+import { FiSearch, FiMoreHorizontal } from 'react-icons/fi'
 //redux
 import { connect } from 'react-redux'
 //action
@@ -31,10 +32,25 @@ function MemberOrder(props) {
   const [startDate, setStartDate] = useState(new Date('2020/01/01'))
   const [endDate, setEndDate] = useState(new Date(new Date()))
 
-  // 2026 修正：快速查詢（1個月內／1年內／未出貨）、日期區間、訂單編號都改成 React 狀態篩選，
-  // 原本用 jQuery 操作 DOM 且選項沒有作用
-  const [quick, setQuick] = useState('all')
+  // 2026 改版：篩選＝期間（全部／1 個月內／1 年內／自訂日期）＋狀態分頁籤＋訂單編號搜尋
+  const [period, setPeriod] = useState('all')
+  const [statusTab, setStatusTab] = useState('')
   const [searchbar, setSearchbar] = useState('')
+  // 卡片右側「更多」選單目前展開的訂單
+  const [menuFor, setMenuFor] = useState(null)
+  useEffect(() => {
+    if (!menuFor) return
+    const close = e => {
+      if (!e.target.closest('.irene-order-more')) setMenuFor(null)
+    }
+    const esc = e => e.key === 'Escape' && setMenuFor(null)
+    document.addEventListener('click', close)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('click', close)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [menuFor])
 
   // 2026 修正：訂單明細彈窗，點擊時才向 GET /shopCart/order/:orderId?mId= 取資料；
   // 原本每一列各放一個共用 showA 的空白 Modal，點一下全部一起開
@@ -127,24 +143,9 @@ function MemberOrder(props) {
     })
   }
 
-  const handleQuick = value => {
-    setQuick(value)
-    const now = new Date()
-    if (value === 'month') {
-      const d = new Date(now)
-      d.setMonth(d.getMonth() - 1)
-      setStartDate(d)
-      setEndDate(now)
-    } else if (value === 'year') {
-      const d = new Date(now)
-      d.setFullYear(d.getFullYear() - 1)
-      setStartDate(d)
-      setEndDate(now)
-    }
-  }
-
   const resetFilter = () => {
-    setQuick('all')
+    setPeriod('all')
+    setStatusTab('')
     setStartDate(new Date('2020/01/01'))
     setEndDate(new Date())
     setSearchbar('')
@@ -153,31 +154,59 @@ function MemberOrder(props) {
   const notOpen = () =>
     Swal.fire({ icon: 'info', title: '尚未開放', text: '此功能尚未開放，請洽客服' })
 
+  const copyOrderId = orderId => {
+    setMenuFor(null)
+    const done = () => Swal.fire({ icon: 'success', title: '已複製訂單編號', text: orderId, showConfirmButton: false, timer: 1200 })
+    if (navigator.clipboard) navigator.clipboard.writeText(orderId).then(done, done)
+    else done()
+  }
+
   const orders = Array.isArray(props.data) ? props.data : []
-  const dayStart = new Date(startDate)
-  dayStart.setHours(0, 0, 0, 0)
-  const dayEnd = new Date(endDate)
-  dayEnd.setHours(23, 59, 59, 999)
-  const filtered = orders.filter(v => {
+  const statusOf = v => v.displayStatus || v.outStatus
+
+  // 期間的起訖日
+  const now = new Date()
+  let from = null
+  let to = null
+  if (period === 'month') {
+    from = new Date(now)
+    from.setMonth(from.getMonth() - 1)
+  } else if (period === 'year') {
+    from = new Date(now)
+    from.setFullYear(from.getFullYear() - 1)
+  } else if (period === 'custom') {
+    from = new Date(startDate)
+    to = new Date(endDate)
+    to.setHours(23, 59, 59, 999)
+  }
+  if (from) from.setHours(0, 0, 0, 0)
+  const keyword = searchbar.trim().toLowerCase()
+
+  // 期間＋搜尋（狀態分頁籤的筆數以這個結果計算）
+  const inScope = orders.filter(v => {
     const t = toDate(v.created_at)
-    if (!isNaN(t) && (t < dayStart || t > dayEnd)) return false
-    // 2026 訂單狀態流程：未出貨＝還在處理中（已取消的不算）
-    if (quick === 'unshipped' && v.outStatus !== '訂單處理中') return false
-    if (
-      searchbar.trim() &&
-      !String(v.orderId)
-        .toLowerCase()
-        .includes(searchbar.trim().toLowerCase())
-    )
-      return false
+    if (!isNaN(t) && ((from && t < from) || (to && t > to))) return false
+    if (keyword && !String(v.orderId).toLowerCase().includes(keyword)) return false
     return true
   })
+  const filtered = statusTab ? inScope.filter(v => statusOf(v) === statusTab) : inScope
 
-  const QUICK = [
-    ['all', '全部'],
-    ['month', '1 個月內'],
-    ['year', '1 年內'],
-    ['unshipped', '未出貨'],
+  const STATUS_TABS = ['訂單處理中', '已出貨', '已送達', '已完成', '已取消', '退貨完成']
+  const countOf = st => inScope.filter(v => statusOf(v) === st).length
+  const hasFilter = period !== 'all' || statusTab || keyword
+
+  // 卡片固定三個操作位置：[狀態操作][查看明細][更多]
+  // 狀態操作一次只會有一個（處理中→取消訂單、已送達 7 天內→申請退貨），沒有時留空位，其他按鈕不會移動；
+  // 較少用的操作放在「更多」選單，之後再增加操作也不會讓卡片變寬
+  const primaryAction = v =>
+    v.canCancel
+      ? { label: '取消訂單', run: () => handleCancel(v.orderId) }
+      : v.canReturn
+      ? { label: '申請退貨', run: () => handleReturn(v.orderId, v.returnDeadline) }
+      : null
+  const moreActions = v => [
+    { label: '複製訂單編號', run: () => copyOrderId(v.orderId) },
+    { label: '評價商品（尚未開放）', run: () => { setMenuFor(null); notOpen() } },
   ]
 
   // 2026 改寫：原本是 7 欄表格（手機上欄位超出畫面），改成一張訂單一張卡片；篩選條件集中在一列
@@ -192,64 +221,89 @@ function MemberOrder(props) {
           </div>
 
           <div className="irene-order-filter">
-            <div className="irene-order-quick" role="radiogroup" aria-label="快速查詢">
-              {QUICK.map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={quick === value}
-                  className={quick === value ? 'is-active' : ''}
-                  onClick={() => handleQuick(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="irene-order-fields">
-              {/* 日期欄外層不能用 <label>：點日期時 label 會再觸發一次點擊，日曆一打開就被關掉 */}
-              <div className="irene-order-field" role="group" aria-label="訂單時間">
-                <span>訂單時間</span>
-                <div className="irene-order-dates">
-                  <DatePicker
-                    selected={startDate}
-                    onChange={date => date && setStartDate(date)}
-                    selectsStart
-                    startDate={startDate}
-                    endDate={endDate}
-                    maxDate={endDate}
-                    dateFormat="yyyy/MM/dd"
-                    className="form-control"
-                  />
-                  <span>至</span>
-                  <DatePicker
-                    selected={endDate}
-                    onChange={date => date && setEndDate(date)}
-                    selectsEnd
-                    startDate={startDate}
-                    endDate={endDate}
-                    minDate={startDate}
-                    dateFormat="yyyy/MM/dd"
-                    className="form-control"
-                  />
-                </div>
-              </div>
-              <label className="irene-order-field irene-order-search">
-                <span>訂單編號</span>
+            <div className="irene-order-toolbar">
+              <div className="irene-order-search">
+                <FiSearch aria-hidden="true" />
                 <input
                   type="search"
                   className="form-control"
-                  placeholder="輸入編號搜尋，例如 TC2026"
+                  aria-label="搜尋訂單編號"
+                  placeholder="搜尋訂單編號"
                   value={searchbar}
                   onChange={e => setSearchbar(e.target.value)}
                 />
-              </label>
-              {/* 2026 修正：條件改變即時篩選，這顆按鈕改成清除條件 */}
-              <button type="button" className="irene-order-reset" onClick={resetFilter}>
-                清除條件
-              </button>
+              </div>
+              <select
+                className="custom-select irene-order-period"
+                aria-label="訂單期間"
+                value={period}
+                onChange={e => setPeriod(e.target.value)}
+              >
+                <option value="all">全部期間</option>
+                <option value="month">1 個月內</option>
+                <option value="year">1 年內</option>
+                <option value="custom">自訂日期</option>
+              </select>
+              {hasFilter ? (
+                <button type="button" className="irene-order-reset" onClick={resetFilter}>
+                  清除條件
+                </button>
+              ) : (
+                ''
+              )}
+            </div>
+            {period === 'custom' ? (
+              // 日期欄外層不能用 <label>：點日期時 label 會再觸發一次點擊，日曆一打開就被關掉
+              <div className="irene-order-dates" role="group" aria-label="自訂日期">
+                <DatePicker
+                  selected={startDate}
+                  onChange={date => date && setStartDate(date)}
+                  selectsStart
+                  startDate={startDate}
+                  endDate={endDate}
+                  maxDate={endDate}
+                  dateFormat="yyyy/MM/dd"
+                  className="form-control"
+                />
+                <span>至</span>
+                <DatePicker
+                  selected={endDate}
+                  onChange={date => date && setEndDate(date)}
+                  selectsEnd
+                  startDate={startDate}
+                  endDate={endDate}
+                  minDate={startDate}
+                  dateFormat="yyyy/MM/dd"
+                  className="form-control"
+                />
+              </div>
+            ) : (
+              ''
+            )}
+            <div className="irene-order-tabs" role="tablist" aria-label="訂單狀態">
+              {[['', '全部', inScope.length], ...STATUS_TABS.map(st => [st, st === '訂單處理中' ? '處理中' : st, countOf(st)])].map(
+                ([value, label, n]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    role="tab"
+                    aria-selected={statusTab === value}
+                    className={`${statusTab === value ? 'is-active' : ''}${n === 0 && value ? ' is-empty' : ''}`}
+                    onClick={() => setStatusTab(value)}
+                  >
+                    {label}
+                    <span>{n}</span>
+                  </button>
+                )
+              )}
             </div>
           </div>
+
+          {hasFilter && orders.length ? (
+            <p className="irene-order-result">顯示 {filtered.length} 筆（共 {orders.length} 筆）</p>
+          ) : (
+            ''
+          )}
 
           {filtered.length === 0 ? (
             <div className="irene-order-empty">
@@ -264,35 +318,49 @@ function MemberOrder(props) {
                       <b>{v.orderId}</b>
                       <small>{v.created_at}</small>
                     </div>
-                    <span className={`Mao-status ${statusClass(v.displayStatus || v.outStatus)}`}>
-                      {statusText(v.displayStatus || v.outStatus)}
-                    </span>
+                    <span className={`Mao-status ${statusClass(statusOf(v))}`}>{statusText(statusOf(v))}</span>
                   </div>
                   <div className="irene-order-card-sum">
                     <span>{v.itemCount} 件商品</span>
                     <b>{money(v.payable)}</b>
                   </div>
                   <div className="irene-order-card-actions">
+                    {/* 狀態操作：沒有時保留空位，讓「查看明細」「更多」固定在同一個位置 */}
+                    {primaryAction(v) ? (
+                      <button type="button" className="irene-order-slot" onClick={primaryAction(v).run}>
+                        {primaryAction(v).label}
+                      </button>
+                    ) : (
+                      <span className="irene-order-slot is-blank" aria-hidden="true" />
+                    )}
                     <button type="button" className="is-primary" onClick={() => openDetail(v.orderId)}>
                       查看明細
                     </button>
-                    {v.canCancel ? (
-                      <button type="button" onClick={() => handleCancel(v.orderId)}>
-                        取消訂單
+                    <div className="irene-order-more">
+                      <button
+                        type="button"
+                        className="irene-order-more-btn"
+                        aria-label={`${v.orderId} 的更多操作`}
+                        aria-haspopup="menu"
+                        aria-expanded={menuFor === v.orderId}
+                        onClick={() => setMenuFor(menuFor === v.orderId ? null : v.orderId)}
+                      >
+                        <FiMoreHorizontal />
                       </button>
-                    ) : (
-                      ''
-                    )}
-                    {v.canReturn ? (
-                      <button type="button" onClick={() => handleReturn(v.orderId, v.returnDeadline)}>
-                        申請退貨
-                      </button>
-                    ) : (
-                      ''
-                    )}
-                    <button type="button" onClick={notOpen}>
-                      評價
-                    </button>
+                      {menuFor === v.orderId ? (
+                        <ul className="irene-order-menu" role="menu">
+                          {moreActions(v).map(a => (
+                            <li key={a.label} role="none">
+                              <button type="button" role="menuitem" onClick={a.run}>
+                                {a.label}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        ''
+                      )}
+                    </div>
                   </div>
                   {v.canReturn ? (
                     <small className="irene-order-card-hint">可在 {formatDate(v.returnDeadline)} 前申請退貨</small>
