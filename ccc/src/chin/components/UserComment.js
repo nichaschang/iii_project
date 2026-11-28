@@ -39,11 +39,52 @@ const Rank = props.UserData.map((v,i)=>{
   bigbox.push(starbox)
   starbox=[]
  })
- const pioaks = ()=>
- Swal.fire({
-  icon: 'error',
-  title: '請購買此產品才能進行發表評論!!',
-})
+ // 2026 修正：「發表評論」先向伺服器確認是否登入、買過此商品、尚未評論過，通過才打開表單
+ const mId = localStorage.getItem('userId') || ''
+ const [form, setForm] = useState({ rank: 0, title: '', text: '' })
+ const [sending, setSending] = useState(false)
+ const resetForm = () => { setForm({ rank: 0, title: '', text: '' }); setPostacomment(false) }
+ const pioaks = async () => {
+  if(!mId){
+    Swal.fire({ icon:'info', title:'請先登入才能發表評論' })
+    return
+  }
+  try{
+    const res = await fetch(`http://localhost:5500/items/comment-eligibility?mId=${encodeURIComponent(mId)}&itemId=${encodeURIComponent(itemId)}`)
+    const data = await res.json()
+    if(data.canReview){
+      setPostacomment(true)
+    }else{
+      Swal.fire({ icon:'info', title: data.message || '目前無法發表評論' })
+    }
+  }catch(e){
+    Swal.fire({ icon:'error', title:'無法連線到伺服器，請稍後再試' })
+  }
+ }
+ const submitComment = async () => {
+  if(form.rank < 1) return Swal.fire({ icon:'warning', title:'請選擇評分' })
+  if(!form.title.trim()) return Swal.fire({ icon:'warning', title:'請填寫標題' })
+  if(!form.text.trim()) return Swal.fire({ icon:'warning', title:'請填寫內容' })
+  setSending(true)
+  try{
+    const res = await fetch('http://localhost:5500/items/comment', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({ mId, itemId, rank: form.rank, title: form.title, text: form.text }),
+    })
+    const data = await res.json()
+    if(data.success){
+      resetForm()
+      props.formServerUsersData(itemId)
+      Swal.fire({ icon:'success', title:'評論已發表', showConfirmButton:false, timer:1200 })
+    }else{
+      Swal.fire({ icon:'error', title: data.error || '發表失敗' })
+    }
+  }catch(e){
+    Swal.fire({ icon:'error', title:'無法連線到伺服器，請稍後再試' })
+  }
+  setSending(false)
+ }
 
 useEffect(()=>{
   props.formServerUsersData(itemId)
@@ -119,26 +160,32 @@ const rankAvg = props.UserData.length
             <div className="chin-disclopsaa">
               <div>
                 <p>評分</p>
+                {/* 2026 修正：星星可點選評分（原本只是圖示） */}
                 <div className="chin-startsuser">
-                  <IoIosStarOutline style={{width:'20px',height:'20px'}}/>
-                  <IoIosStarOutline style={{width:'20px',height:'20px'}}/>
-                  <IoIosStarOutline style={{width:'20px',height:'20px'}}/>
-                  <IoIosStarOutline style={{width:'20px',height:'20px'}}/>
-                  <IoIosStarOutline style={{width:'20px',height:'20px'}}/>
+                  {[1,2,3,4,5].map(n => (
+                    <button type="button" key={n} className="chin-rate-star" aria-label={`${n} 顆星`}
+                      onClick={() => setForm({ ...form, rank: n })}>
+                      {n <= form.rank
+                        ? <IoIosStar style={{width:'24px',height:'24px',color:'#E0A100'}}/>
+                        : <IoIosStarOutline style={{width:'24px',height:'24px'}}/>}
+                    </button>
+                  ))}
                 </div>
               </div>
               <div>
                 <p>標題</p>
-                <input type="text" />
+                <input type="text" maxLength={200} value={form.title}
+                  onChange={e => setForm({ ...form, title: e.target.value })} />
               </div>
               <div>
                 <p>內容</p>
-                <textarea type="text" />
+                <textarea maxLength={300} value={form.text}
+                  onChange={e => setForm({ ...form, text: e.target.value })} />
               </div>
             </div>
             <div className="chin-loopkpi">
-              <button>取消</button>
-              <button>發表評論</button>
+              <button type="button" onClick={resetForm}>取消</button>
+              <button type="button" disabled={sending} onClick={submitComment}>{sending ? '送出中…' : '發表評論'}</button>
             </div>
         </div>
         <div className="chin-sortspan">
@@ -153,12 +200,15 @@ const rankAvg = props.UserData.length
       <div className="chin-avatar-name-p">
         <div className="chin-avatar-name">
           <div className="chin-avatar">
-            <img src={`/chin-img/${val.img}`} alt="" />
+            {/* 2026 修正：新評論沒有頭像檔，改顯示預設圖 */}
+            <img src={val.img ? `/chin-img/${val.img}` : '/img/header-footer/user.svg'} alt=""
+              onError={e => { e.target.onerror = null; e.target.src = '/img/header-footer/user.svg' }} />
           </div>
           <div>
           {bigbox[ind]}
             <h6>{val.userName}</h6>
-            <span>1個月前</span>
+            {/* 2026 修正：顯示實際評論日期（原本寫死「1個月前」） */}
+            <span>{val.created_at ? String(val.created_at).slice(0, 10) : ''}</span>
           </div>
           <div className="chin-rwd-avatar-circle-circle">
             <span className="chin-rwd-avatar-circle"></span>
